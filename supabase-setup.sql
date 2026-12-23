@@ -146,3 +146,13 @@ alter table public.khan_orders add column if not exists seller_amount numeric; -
 drop policy if exists "khan products demo update" on public.khan_products;
 create policy "khan products demo update" on public.khan_products for update
   using (true) with check (true);
+
+-- v12: shared catalog + nearest-shop routing
+alter table public.khan_products add column if not exists catalog_key text;
+alter table public.khan_products add column if not exists area text;
+alter table public.khan_shops add column if not exists area text;
+alter table public.khan_orders add column if not exists area text;
+create index if not exists khan_products_catalog_idx on public.khan_products (catalog_key);
+-- Same catalog_key = same product: sellers reuse the first photo, see other
+-- sellers' prices + suggested price, and add their own listing in one tap.
+-- Orders route each item to the nearest shop (area/city) selling it.
