@@ -1,0 +1,81 @@
+-- KHAN Shopping Store — run once in Supabase SQL Editor (project: Jalali Tech)
+-- Peshawar / KPK first. Commission columns are for shop-owner/admin views only:
+-- never select commission_rate in customer-facing queries.
+
+create table if not exists public.khan_shops (
+  id bigint generated always as identity primary key,
+  owner_id uuid references auth.users(id),
+  name text not null,
+  area text,
+  city text not null default 'Peshawar',
+  phone text,
+  commission_rate numeric not null default 8,
+  created_at timestamptz default now()
+);
+
+create table if not exists public.khan_products (
+  id bigint generated always as identity primary key,
+  shop_id bigint references public.khan_shops(id),
+  owner_id uuid references auth.users(id),
+  name text not null check (char_length(name) between 1 and 140),
+  category text not null,
+  price numeric not null check (price > 0),
+  stock int not null default 0,
+  shop_name text,
+  city text not null default 'Peshawar',
+  photo_url text,
+  commission_rate numeric not null default 8,
+  active boolean not null default true,
+  created_at timestamptz default now()
+);
+
+create table if not exists public.khan_orders (
+  id bigint generated always as identity primary key,
+  order_code text unique not null,
+  customer_id uuid references auth.users(id),
+  customer_name text not null,
+  phone text not null,
+  address text not null,
+  city text not null default 'Peshawar',
+  total numeric not null,
+  items jsonb not null default '[]',
+  status text not null default 'received', -- received | packed | dispatched | delivered | cancelled
+  delivery_date date default (current_date + 1), -- next-day delivery
+  created_at timestamptz default now()
+);
+
+alter table public.khan_shops enable row level security;
+alter table public.khan_products enable row level security;
+alter table public.khan_orders enable row level security;
+
+drop policy if exists "khan shops read" on public.khan_shops;
+create policy "khan shops read" on public.khan_shops for select using (true);
+drop policy if exists "khan shops own write" on public.khan_shops;
+create policy "khan shops own write" on public.khan_shops for all
+  using (auth.uid() = owner_id) with check (auth.uid() = owner_id);
+
+drop policy if exists "khan products read" on public.khan_products;
+create policy "khan products read" on public.khan_products for select using (active);
+-- MVP demo: allow publish from app before auth is wired. Tighten to owner-only
+-- (auth.uid() = owner_id) once Google/mobile login is live.
+drop policy if exists "khan products insert" on public.khan_products;
+create policy "khan products insert" on public.khan_products for insert with check (true);
+drop policy if exists "khan products own update" on public.khan_products;
+create policy "khan products own update" on public.khan_products for update
+  using (auth.uid() = owner_id) with check (auth.uid() = owner_id);
+
+drop policy if exists "khan orders insert" on public.khan_orders;
+create policy "khan orders insert" on public.khan_orders for insert with check (true);
+drop policy if exists "khan orders own read" on public.khan_orders;
+create policy "khan orders own read" on public.khan_orders for select
+  using (auth.uid() = customer_id);
+
+-- Product photos (app auto-crops square 800x800 before upload)
+insert into storage.buckets (id, name, public) values ('khan-products','khan-products',true)
+on conflict (id) do nothing;
+drop policy if exists "khan product photos read" on storage.objects;
+create policy "khan product photos read" on storage.objects for select
+  using (bucket_id = 'khan-products');
+drop policy if exists "khan product photos upload" on storage.objects;
+create policy "khan product photos upload" on storage.objects for insert
+  with check (bucket_id = 'khan-products');
