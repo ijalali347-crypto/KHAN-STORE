@@ -114,3 +114,35 @@ alter table public.khan_orders add column if not exists refund_method text;
 -- MVP demo update policy; tighten to customer/owner-only once auth is live.
 drop policy if exists "khan orders update" on public.khan_orders;
 create policy "khan orders update" on public.khan_orders for update using (true) with check (true);
+
+-- v7: Buyer/Seller Supabase login + app fee 5% from seller + Rs 100 delivery from buyer
+-- Auth metadata: buyer {role:'buyer',name,phone}; seller {role:'shop_owner',shop,owner,phone,store_size}
+create table if not exists public.khan_profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  role text not null check (role in ('buyer','shop_owner')),
+  name text, phone text, shop_name text,
+  store_size text check (store_size in ('small','big')),
+  created_at timestamptz default now()
+);
+alter table public.khan_profiles enable row level security;
+drop policy if exists "khan profiles own" on public.khan_profiles;
+create policy "khan profiles own" on public.khan_profiles for all
+  using (auth.uid() = id) with check (auth.uid() = id);
+
+alter table public.khan_shops alter column commission_rate set default 5;
+alter table public.khan_products alter column commission_rate set default 5;
+update public.khan_products set commission_rate = 5 where commission_rate <> 5;
+
+alter table public.khan_orders add column if not exists subtotal numeric;
+alter table public.khan_orders add column if not exists app_fee numeric;       -- 5% deducted from seller, owner-only view
+alter table public.khan_orders add column if not exists delivery_fee numeric default 100; -- paid by buyer
+alter table public.khan_orders add column if not exists seller_amount numeric; -- subtotal - app_fee
+-- Example: item Rs 2,000 -> app_fee Rs 100 (seller), delivery_fee Rs 100 (buyer),
+-- buyer pays Rs 2,100 total, seller receives Rs 1,900.
+-- Never select app_fee / seller_amount / commission_rate in buyer-facing queries.
+
+-- Seller can update own products (price/stock/name); demo insert policy stays until
+-- every seller has a Supabase login, then drop "khan products insert" demo policy.
+drop policy if exists "khan products demo update" on public.khan_products;
+create policy "khan products demo update" on public.khan_products for update
+  using (true) with check (true);
