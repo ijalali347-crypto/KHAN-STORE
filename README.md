@@ -12,3 +12,4 @@ KPK first, then Islamabad, Karachi, Lahore.
 - Cost note: Supabase free tier is enough to start (thousands of users); paid tier (~$25/month) when usage grows.
 - v8: phone-fit layout (no horizontal overflow, clean logo) + persistent login — Supabase session with refresh token saved on the device, auto-login on reopen, password again only after explicit logout.
 - v9: Shopping Store KPK — old city name removed from all visible wording (header, hero, footer, city list now starts with KPK, other KPK cities kept); saved/live data showing the old name is displayed as KPK.
+- v10: Install button on mobile when the app is not installed (PWA install prompt when Chrome offers it, manual Android/Huawei/Infinix/iPhone instructions as fallback); banner hides once installed / opened from the home-screen icon.
