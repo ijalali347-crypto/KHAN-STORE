@@ -10,3 +10,4 @@ Peshawar / KPK first, then Islamabad, Karachi, Lahore.
 - Money (v7): app fee **5%** (Rs 50 per Rs 1,000; Rs 100 per Rs 2,000) deducted from the **seller**, visible only to the shop owner. Delivery charge **Rs 100** paid by the **buyer**. Example Rs 2,000 item: buyer pays Rs 2,100, seller receives Rs 1,900.
 - Delivery: courier companies in Pakistan, at the customer's doorstep within 24 hours. Own riders + same-day delivery later, after customer network grows.
 - Cost note: Supabase free tier is enough to start (thousands of users); paid tier (~$25/month) when usage grows.
+- v8: phone-fit layout (no horizontal overflow, clean logo) + persistent login — Supabase session with refresh token saved on the device, auto-login on reopen, password again only after explicit logout.
