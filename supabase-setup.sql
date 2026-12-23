@@ -184,3 +184,9 @@ alter table public.khan_orders add column if not exists delivered_at timestamptz
 create index if not exists khan_orders_rider_idx on public.khan_orders (status, rider_status);
 drop policy if exists "khan orders rider read" on public.khan_orders;
 create policy "khan orders rider read" on public.khan_orders for select using (true);
+
+-- v15 (2026-12-23): rider one-active-booking guarantee (see Khan-rider).
+-- Optional for the app (atomic claim works without it); run once.
+create unique index if not exists khan_orders_one_active_rider
+  on public.khan_orders (rider_phone)
+  where rider_status in ('accepted','picked') and rider_phone is not null;
