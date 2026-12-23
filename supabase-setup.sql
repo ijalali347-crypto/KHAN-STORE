@@ -1,5 +1,5 @@
 -- KHAN Shopping Store — run once in Supabase SQL Editor (project: Jalali Tech)
--- Peshawar / KPK first. Commission columns are for shop-owner/admin views only:
+-- KPK first. Commission columns are for shop-owner/admin views only:
 -- never select commission_rate in customer-facing queries.
 
 create table if not exists public.khan_shops (
@@ -7,7 +7,7 @@ create table if not exists public.khan_shops (
   owner_id uuid references auth.users(id),
   name text not null,
   area text,
-  city text not null default 'Peshawar',
+  city text not null default 'KPK',
   phone text,
   commission_rate numeric not null default 8,
   created_at timestamptz default now()
@@ -22,7 +22,7 @@ create table if not exists public.khan_products (
   price numeric not null check (price > 0),
   stock int not null default 0,
   shop_name text,
-  city text not null default 'Peshawar',
+  city text not null default 'KPK',
   photo_url text,
   commission_rate numeric not null default 8,
   active boolean not null default true,
@@ -36,7 +36,7 @@ create table if not exists public.khan_orders (
   customer_name text not null,
   phone text not null,
   address text not null,
-  city text not null default 'Peshawar',
+  city text not null default 'KPK',
   total numeric not null,
   items jsonb not null default '[]',
   status text not null default 'received', -- received | packed | dispatched | delivered | cancelled
