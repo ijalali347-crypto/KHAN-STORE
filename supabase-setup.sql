@@ -104,3 +104,13 @@ drop policy if exists "khan reviews insert" on public.khan_reviews;
 create policy "khan reviews insert" on public.khan_reviews for insert with check (true);
 -- Shop owners sign up through Supabase Auth with user metadata
 -- {role:'shop_owner', shop, owner, phone, store_size}; customers stay separate.
+
+-- v6: order management (cancel / reschedule / edit / return / track)
+alter table public.khan_orders add column if not exists delivery_slot text default 'afternoon';
+alter table public.khan_orders add column if not exists cancel_reason text;
+alter table public.khan_orders add column if not exists return_reason text;
+alter table public.khan_orders add column if not exists refund_method text;
+-- status values: received | packed | dispatched | delivered | cancelled | return_requested | refunded
+-- MVP demo update policy; tighten to customer/owner-only once auth is live.
+drop policy if exists "khan orders update" on public.khan_orders;
+create policy "khan orders update" on public.khan_orders for update using (true) with check (true);
