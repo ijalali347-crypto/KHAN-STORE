@@ -79,3 +79,28 @@ create policy "khan product photos read" on storage.objects for select
 drop policy if exists "khan product photos upload" on storage.objects;
 create policy "khan product photos upload" on storage.objects for insert
   with check (bucket_id = 'khan-products');
+
+-- v5: big/small stores + product reviews + separate shop-owner login
+alter table public.khan_shops add column if not exists store_size text not null default 'small'
+  check (store_size in ('small','big'));
+alter table public.khan_products add column if not exists store_size text not null default 'small'
+  check (store_size in ('small','big'));
+-- Big stores appear in the customer's "Big Stores" chooser; small-store
+-- products fill the random "For You" feed.
+create table if not exists public.khan_reviews (
+  id bigint generated always as identity primary key,
+  product_ref text not null,
+  product_id bigint references public.khan_products(id),
+  customer_id uuid references auth.users(id),
+  customer_name text not null default 'Customer',
+  stars int not null check (stars between 1 and 5),
+  feedback text not null check (char_length(feedback) between 1 and 1000),
+  created_at timestamptz default now()
+);
+alter table public.khan_reviews enable row level security;
+drop policy if exists "khan reviews read" on public.khan_reviews;
+create policy "khan reviews read" on public.khan_reviews for select using (true);
+drop policy if exists "khan reviews insert" on public.khan_reviews;
+create policy "khan reviews insert" on public.khan_reviews for insert with check (true);
+-- Shop owners sign up through Supabase Auth with user metadata
+-- {role:'shop_owner', shop, owner, phone, store_size}; customers stay separate.
