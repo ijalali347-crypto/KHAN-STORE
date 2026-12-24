@@ -190,3 +190,10 @@ create policy "khan orders rider read" on public.khan_orders for select using (t
 create unique index if not exists khan_orders_one_active_rider
   on public.khan_orders (rider_phone)
   where rider_status in ('accepted','picked') and rider_phone is not null;
+
+-- v22: seller can delete own listed products from My Products.
+-- MVP demo policy (matches demo update above); tighten to
+-- auth.uid() = owner_id once every seller login sets owner_id.
+drop policy if exists "khan products delete" on public.khan_products;
+create policy "khan products delete" on public.khan_products for delete
+  using (true);
