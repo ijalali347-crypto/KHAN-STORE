@@ -17,7 +17,7 @@ button.red{background:#c0392b}button.grey{background:#eef3ee;color:#123}button.o
 .warn{background:#fff3cd;border:1.5px solid #e6c200;border-radius:14px;padding:12px;margin:12px 0;font-size:14px}
 .err{color:#c0392b;font-weight:700}.ok{color:#0b7a3e;font-weight:700}img.thumb{width:52px;height:52px;object-fit:cover;border-radius:10px}
 </style></head><body>
-<h1>👑 KHAN Admin</h1><p class="muted">Owner dashboard — مالک کا ڈیش بورڈ • v31</p>
+<h1>👑 KHAN Admin</h1><p class="muted">Owner dashboard — مالک کا ڈیش بورڈ • v32</p>
 <div id="installBox" class="card" style="border:2px solid #0b7a3e">
 <h3 style="margin:4px 0">📲 KHAN Admin ایپ انسٹال کریں</h3>
 <p class="muted" style="margin:6px 0">ایک بار انسٹال کریں، پھر فون کی ہوم اسکرین پر <b>KHAN Admin</b> آئیکن آ جائے گا۔ پھر لنک کی ضرورت نہیں — آئیکن دبائیں، Admin کھل جائے گا اور لاگ اِن محفوظ رہے گا۔</p>
@@ -98,7 +98,7 @@ function vOrders(){$("body").innerHTML=`<div class="card"><h3>📦 All orders</h
  <b>${esc(o.order_code||o.id)}</b> <span class="badge">${orderStage(o)}</span> <span class="badge">${o.payment_status==="paid_online"?"💳 Paid online — rider collects NO cash":"💵 COD — rider collects cash"}</span><br>
  <span class="muted">${esc(o.customer_name)} • ${esc(o.phone)} • ${esc(o.address)}</span><br>
  ${(o.items||[]).map(i=>esc(i.name)+" ×"+(i.qty||1)+" ("+esc(i.shop||"")+")").join(", ")}<br>
- Total ${rs(o.total)} • Sales ${rs(sub(o))} • <span class="ok">${completed(o)?"Commission earned":"Pending commission"} ${rs(fee(o))}</span> • Delivery ${rs(o.delivery_fee||100)}${o.rider_name?" • Rider: "+esc(o.rider_name):""}</div>
+ Total ${rs(o.total)} • Sales ${rs(sub(o))} • <span class="ok">${completed(o)?"Commission earned":"Pending commission"} ${rs(fee(o))}</span> • Delivery ${rs(o.delivery_fee||100)}${o.rider_name?" • Rider: "+esc(o.rider_name):""}${["accepted","picked"].includes(o.rider_status)&&o.rider_lat!=null?` • <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${+o.rider_lat},${+o.rider_lng}">📍 Rider live location${o.rider_loc_at?" ("+new Date(o.rider_loc_at).toLocaleTimeString()+")":""}</a>`:""}</div>
  <div>${live(o)?`<button class="red" onclick="cancelOrder(${o.id})">Cancel</button>`:""}</div></div>`).join("")||'<p class="muted">No orders yet.</p>'}</div>`}
 window.cancelOrder=async id=>{if(!confirm("Cancel this order?"))return;try{await api(`/rest/v1/khan_orders?id=eq.${id}`,{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({status:"cancelled",cancel_reason:"Cancelled by admin"})});msg="Order cancelled ✅";await load()}catch(e){msg="Cancel failed: "+e.message;render()}};
 function vProducts(){$("body").innerHTML=`<div class="card"><h3>🛍️ All products</h3>${D.products.map(p=>`<div class="row">

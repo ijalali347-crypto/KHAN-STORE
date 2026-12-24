@@ -214,3 +214,8 @@ alter table public.khan_orders add column if not exists payment_method text;
 alter table public.khan_profiles drop constraint if exists khan_profiles_role_check;
 alter table public.khan_profiles add constraint khan_profiles_role_check
   check (role in ('buyer','shop_owner','rider','admin'));
+
+-- v32/v9: rider live location (only while order accepted/picked; cleared on delivered)
+alter table public.khan_orders add column if not exists rider_lat double precision;
+alter table public.khan_orders add column if not exists rider_lng double precision;
+alter table public.khan_orders add column if not exists rider_loc_at timestamptz;
