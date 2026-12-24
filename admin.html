@@ -15,9 +15,18 @@ button.red{background:#c0392b}button.grey{background:#eef3ee;color:#123}button.o
 .stat b{font-size:22px;color:#0b7a3e;display:block}.row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #eef3ee}
 .badge{background:#e9f5ec;color:#0b7a3e;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:800}
 .warn{background:#fff3cd;border:1.5px solid #e6c200;border-radius:14px;padding:12px;margin:12px 0;font-size:14px}
+.stat.clickable{cursor:pointer;border:2px solid #0b7a3e;box-shadow:0 3px 12px #0b7a3e22}.stat.clickable:active{transform:scale(.99)}
+.tapHint{color:#0b7a3e;font-weight:900;margin-top:8px}
+.shopCard{border:1.5px solid #d9eadf;border-radius:16px;padding:14px;margin:12px 0;background:#fbfefc}
+.shopHead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}.shopHead h4{margin:0;font-size:19px;color:#0b5c30}
+.metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.metric{background:#eef7f0;border-radius:12px;padding:10px;font-size:13px}.metric b{display:block;font-size:17px;color:#0b7a3e;margin-top:2px}
+.metric.pending{background:#fff7df}.metric.pending b{color:#9a6a00}.wideBtn{width:100%}
+.orderDetail{border-top:1px solid #dcebe1;padding:12px 2px}.orderDetail:last-child{padding-bottom:2px}
+.orderMeta{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.orderNums{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:14px;margin-top:8px}
+@media(max-width:430px){.metrics{grid-template-columns:1fr 1fr}.orderNums{grid-template-columns:1fr}}
 .err{color:#c0392b;font-weight:700}.ok{color:#0b7a3e;font-weight:700}img.thumb{width:52px;height:52px;object-fit:cover;border-radius:10px}
 </style></head><body>
-<h1>👑 KHAN Admin</h1><p class="muted">Owner dashboard — مالک کا ڈیش بورڈ • v37</p>
+<h1>👑 KHAN Admin</h1><p class="muted">Owner dashboard — مالک کا ڈیش بورڈ • v43</p>
 <div id="installBox" class="card" style="border:2px solid #0b7a3e">
 <h3 style="margin:4px 0">📲 KHAN Admin ایپ انسٹال کریں</h3>
 <p class="muted" style="margin:6px 0">ایک بار انسٹال کریں، پھر فون کی ہوم اسکرین پر <b>KHAN Admin</b> آئیکن آ جائے گا۔ پھر لنک کی ضرورت نہیں — آئیکن دبائیں، Admin کھل جائے گا اور لاگ اِن محفوظ رہے گا۔</p>
@@ -39,6 +48,7 @@ const SUPABASE_URL="https://khzqerdrhzdrkhdxfaxn.supabase.co",SUPABASE_KEY="sb_p
 const ADMIN_EMAILS=["ijalali347@gmail.com"];
 let auth=JSON.parse(localStorage.getItem("khanAdminAuth")||"null");
 let D={orders:[],products:[],profiles:[],shops:[],riders:[]},tab="dash",msg="";
+const expandedShops=new Set();
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const rs=n=>"Rs "+Math.round(+n||0).toLocaleString();
 const H=()=>({apikey:SUPABASE_KEY,Authorization:"Bearer "+(auth?.access_token||SUPABASE_KEY),"Content-Type":"application/json"});
@@ -71,13 +81,39 @@ const completed=o=>o.status==="delivered"||o.status==="completed"||o.rider_statu
 const orderStage=o=>o.status==="cancelled"?"❌ Cancelled":completed(o)?"✅ Completed":o.rider_status==="picked"||o.status==="dispatched"?"🛵 On the way":o.rider_status==="accepted"?"🛵 Rider accepted":o.status==="packed"?"📦 Packed":"🧾 Order received";
 const sub=o=>+o.subtotal||((+o.total||0)-(+o.delivery_fee||100));
 const fee=o=>+o.app_fee||Math.round(sub(o)*0.05);
-function shopStats(){const m={};D.orders.filter(live).forEach(o=>{(o.items||[]).forEach(i=>{const s=i.shop||o.pickup_shop||"Unknown shop";m[s]=m[s]||{shop:s,sales:0,pendingSales:0,orders:new Set(),items:0};const v=(+i.price||0)*(+i.qty||1);if(completed(o))m[s].sales+=v;else m[s].pendingSales+=v;m[s].items+=+i.qty||1;m[s].orders.add(o.id)})});
- return Object.values(m).map(s=>({...s,orders:s.orders.size,commission:Math.round(s.sales*0.05),pendingCommission:Math.round(s.pendingSales*0.05),seller:s.sales-Math.round(s.sales*0.05)})).sort((a,b)=>(b.sales+b.pendingSales)-(a.sales+a.pendingSales))}
+function shopStats(){const m={};
+ D.orders.forEach(o=>{const allItems=o.items||[],orderItemsTotal=allItems.reduce((a,i)=>a+(+i.price||0)*(+i.qty||1),0)||sub(o);
+  const byShop={};allItems.forEach(i=>{const s=i.shop||o.pickup_shop||"Unknown shop";byShop[s]=byShop[s]||[];byShop[s].push(i)});
+  if(!Object.keys(byShop).length)byShop[o.pickup_shop||"Unknown shop"]=[];
+  Object.entries(byShop).forEach(([s,items])=>{m[s]=m[s]||{shop:s,sales:0,pendingSales:0,items:0,pendingItems:0,delivery:0,pendingDelivery:0,orderList:[]};
+   const shopSubtotal=items.length?items.reduce((a,i)=>a+(+i.price||0)*(+i.qty||1),0):sub(o);
+   const qty=items.reduce((a,i)=>a+(+i.qty||1),0);
+   const deliveryShare=orderItemsTotal>0?Math.round((+o.delivery_fee||100)*shopSubtotal/orderItemsTotal):(+o.delivery_fee||100);
+   const isLive=live(o),isDone=isLive&&completed(o);
+   const commission=isLive?Math.round(shopSubtotal*0.05):0;
+   const entry={order:o,items,subtotal:shopSubtotal,qty,delivery:deliveryShare,commission,seller:shopSubtotal-commission,
+    commissionStatus:!isLive?"Cancelled — no commission":isDone?"✅ Earned":"⏳ Pending",date:o.created_at||o.delivery_date||""};
+   m[s].orderList.push(entry);
+   if(isDone){m[s].sales+=shopSubtotal;m[s].items+=qty;m[s].delivery+=deliveryShare}
+   else if(isLive){m[s].pendingSales+=shopSubtotal;m[s].pendingItems+=qty;m[s].pendingDelivery+=deliveryShare}})});
+
+ return Object.values(m).map(s=>{const done=s.orderList.filter(x=>live(x.order)&&completed(x.order)).length;
+  const pending=s.orderList.filter(x=>live(x.order)&&!completed(x.order)).length;
+  const cancelled=s.orderList.filter(x=>!live(x.order)).length;
+  const commission=Math.round(s.sales*0.05),pendingCommission=Math.round(s.pendingSales*0.05);
+  return {...s,orders:done+pending,completedOrders:done,pendingOrders:pending,cancelledOrders:cancelled,
+   commission,pendingCommission,seller:s.sales-commission,pendingSeller:s.pendingSales-pendingCommission,
+   orderList:s.orderList.sort((a,b)=>String(b.date).localeCompare(String(a.date)))}})
+  .sort((a,b)=>(b.sales+b.pendingSales)-(a.sales+a.pendingSales))}
+window.openCommission=()=>{tab="shops";render();setTimeout(()=>{const el=$("commissionBreakdown");if(el)el.scrollIntoView({behavior:"smooth",block:"start"})},50)};
+window.toggleShop=name=>{expandedShops.has(name)?expandedShops.delete(name):expandedShops.add(name);render()};
+const fmtDate=v=>{if(!v)return"Date not saved";const d=new Date(v);return isNaN(d)?esc(v):d.toLocaleString("en-GB",{day:"2-digit",month:"short",year:"numeric",hour:"numeric",minute:"2-digit"})};
+const shopKey=s=>encodeURIComponent(s).replace(/'/g,"%27");
 function vDash(){const o=D.orders.filter(live),done=o.filter(completed),pend=o.filter(x=>!completed(x)),sales=done.reduce((a,x)=>a+sub(x),0),pendSales=pend.reduce((a,x)=>a+sub(x),0),comm=done.reduce((a,x)=>a+fee(x),0),pendComm=pend.reduce((a,x)=>a+fee(x),0),del=done.reduce((a,x)=>a+(+x.delivery_fee||100),0);
  const paid=o.filter(x=>x.payment_status==="paid_online").length;
  $("body").innerHTML=`<div class="grid">
  <div class="stat"><b>${rs(sales)}</b>Completed sales (all shops)<br><span class="muted">Pending sales ${rs(pendSales)}</span></div>
- <div class="stat"><b>${rs(comm)}</b>Your commission earned 5%<br><span class="muted">Only after delivery • Rs 50 per Rs 1,000<br>Pending commission ${rs(pendComm)}</span></div>
+ <div class="stat clickable" role="button" tabindex="0" onclick="openCommission()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openCommission()}"><b>${rs(comm)}</b>Your commission earned 5%<br><span class="muted">Only after delivery • Rs 50 per Rs 1,000<br>Pending commission ${rs(pendComm)}</span><div class="tapHint">👆 Tap — ہر دکان کی تفصیل دیکھیں ›</div></div>
  <div class="stat"><b>${rs(del)}</b>Delivery fees completed (Rs 100/order)</div>
  <div class="stat"><b>${D.orders.length}</b>Orders (${o.length} active)</div>
  <div class="stat"><b>${D.profiles.filter(p=>p.role==="shop_owner").length}</b>Sellers</div>
@@ -85,9 +121,43 @@ function vDash(){const o=D.orders.filter(live),done=o.filter(completed),pend=o.f
  <div class="stat"><b>${D.riders.length}</b>Riders</div>
  <div class="stat"><b>${paid}</b>Paid online orders</div></div>
  <div class="card"><button onclick="load()">🔄 Refresh data</button></div>`}
-function vShops(){const s=shopStats();$("body").innerHTML=`<div class="card"><h3>🏪 Sales & commission per shop</h3>
- ${s.length?s.map(x=>`<div class="row"><div><b>${esc(x.shop)}</b><br><span class="muted">${x.orders} orders • ${x.items} items</span></div>
- <div style="text-align:right">Completed sales ${rs(x.sales)}<br><span class="ok">Commission earned (delivered): ${rs(x.commission)}<br><span class="muted">Pending commission: ${rs(x.pendingCommission)} • Pending sales ${rs(x.pendingSales)}</span></span><br><span class="muted">Seller gets ${rs(x.seller)}</span></div></div>`).join(""):'<p class="muted">No orders yet.</p>'}</div>
+function vShops(){const s=shopStats();
+ const totals=s.reduce((a,x)=>({sales:a.sales+x.sales,pendingSales:a.pendingSales+x.pendingSales,commission:a.commission+x.commission,pendingCommission:a.pendingCommission+x.pendingCommission,delivery:a.delivery+x.delivery,pendingDelivery:a.pendingDelivery+x.pendingDelivery,seller:a.seller+x.seller,pendingSeller:a.pendingSeller+x.pendingSeller}),{sales:0,pendingSales:0,commission:0,pendingCommission:0,delivery:0,pendingDelivery:0,seller:0,pendingSeller:0});
+ const orderHtml=x=>x.orderList.map(e=>{const o=e.order;return `<div class="orderDetail">
+  <b>${esc(o.order_code||("#"+o.id))}</b> <span class="badge">${orderStage(o)}</span> <span class="badge">${e.commissionStatus}</span>
+  <div class="orderMeta"><span class="muted">📅 ${fmtDate(e.date)}${o.delivery_date&&o.delivery_date!==e.date?" • Delivery: "+esc(o.delivery_date):""}</span></div>
+  <div>${e.items.length?e.items.map(i=>`${esc(i.name)} ×${+i.qty||1} — ${rs((+i.price||0)*(+i.qty||1))}`).join("<br>"):'<span class="muted">Item details not saved</span>'}</div>
+  <div class="orderNums">
+   <span>Shop sales: <b>${rs(e.subtotal)}</b></span><span>Commission 5%: <b>${rs(e.commission)}</b> (${e.commissionStatus})</span>
+   <span>Delivery share: <b>${rs(e.delivery)}</b></span><span>Seller gets: <b>${rs(e.seller)}</b></span>
+   <span>Customer total: <b>${rs(o.total)}</b></span><span>Items: <b>${e.qty}</b></span>
+  </div>
+  <div class="muted" style="margin-top:6px">${esc(o.customer_name||"Customer")}${o.rider_name?" • Rider: "+esc(o.rider_name):""} • ${o.payment_status==="paid_online"?"💳 Paid online":"💵 COD"}</div>
+ </div>`}).join("");
+ $("body").innerHTML=`<div class="card" id="commissionBreakdown"><h3>💰 Commission breakdown — ہر دکان الگ</h3>
+ <p class="muted">Commission صرف delivered/completed order پر <b>earned</b> ہے۔ باقی <b>pending</b> ہے۔ Cancelled/refunded پر commission نہیں۔</p>
+ <div class="metrics">
+  <div class="metric">Completed sales<b>${rs(totals.sales)}</b></div><div class="metric pending">Pending sales<b>${rs(totals.pendingSales)}</b></div>
+  <div class="metric">✅ Commission earned<b>${rs(totals.commission)}</b></div><div class="metric pending">⏳ Commission pending<b>${rs(totals.pendingCommission)}</b></div>
+  <div class="metric">Delivery completed<b>${rs(totals.delivery)}</b></div><div class="metric pending">Delivery pending<b>${rs(totals.pendingDelivery)}</b></div>
+  <div class="metric">Sellers get (completed)<b>${rs(totals.seller)}</b></div><div class="metric pending">Sellers get (pending)<b>${rs(totals.pendingSeller)}</b></div>
+ </div>
+ ${s.length?s.map(x=>{const open=expandedShops.has(x.shop);return `<section class="shopCard">
+  <div class="shopHead"><div><h4>🏪 ${esc(x.shop)}</h4><span class="muted">${x.orders} active orders • ${x.completedOrders} completed • ${x.pendingOrders} pending${x.cancelledOrders?" • "+x.cancelledOrders+" cancelled":""}</span></div>
+  <span class="badge">${x.items+x.pendingItems} items</span></div>
+  <div class="metrics">
+   <div class="metric">Completed sales<b>${rs(x.sales)}</b>${x.completedOrders} orders • ${x.items} items</div>
+   <div class="metric pending">Pending sales<b>${rs(x.pendingSales)}</b>${x.pendingOrders} orders • ${x.pendingItems} items</div>
+   <div class="metric">✅ Commission earned<b>${rs(x.commission)}</b></div>
+   <div class="metric pending">⏳ Commission pending<b>${rs(x.pendingCommission)}</b></div>
+   <div class="metric">Delivery completed<b>${rs(x.delivery)}</b></div>
+   <div class="metric pending">Delivery pending<b>${rs(x.pendingDelivery)}</b></div>
+   <div class="metric">Seller gets (completed)<b>${rs(x.seller)}</b></div>
+   <div class="metric pending">Seller gets (pending)<b>${rs(x.pendingSeller)}</b></div>
+  </div>
+  <button class="${open?"grey":""} wideBtn" onclick="toggleShop(decodeURIComponent('${shopKey(x.shop)}'))">${open?"▲ Hide orders":"▼ View all orders — تمام آرڈر دیکھیں"} (${x.orderList.length})</button>
+  ${open?`<div style="margin-top:8px">${orderHtml(x)||'<p class="muted">No orders.</p>'}</div>`:""}
+ </section>`}).join(""):'<p class="muted">No orders yet.</p>'}</div>
  <div class="card"><h3>Registered shops</h3>${D.shops.map(x=>`<div class="row"><span>${esc(x.name)}</span><span class="badge">${esc(x.area||x.city||"")}</span></div>`).join("")||'<p class="muted">None in khan_shops table yet.</p>'}</div>`}
 function vPeople(){const g=r=>D.profiles.filter(p=>p.role===r);
  const list=(t,arr,f)=>`<div class="card"><h3>${t} (${arr.length})</h3>${arr.map(f).join("")||'<p class="muted">None yet.</p>'}</div>`;
@@ -142,7 +212,7 @@ function updateInstallBox(){const b=$("installBox");if(!b)return;b.style.display
  if(btn)btn.style.display=sa?"none":"block";if(done)done.style.display=sa?"block":"none";
  if(help)help.style.display=sa?"none":"block";
  if(warn)warn.style.display=(!sa&&inAppBrowser())?"block":"none"}
-window.copyAdminLink=async()=>{const url="https://ijalali347-crypto.github.io/KHAN-STORE/admin.html?v=34";const m=$("copyMsg");
+window.copyAdminLink=async()=>{const url="https://ijalali347-crypto.github.io/KHAN-STORE/admin.html?v=43";const m=$("copyMsg");
  try{await navigator.clipboard.writeText(url);if(m)m.textContent="✅ لنک کاپی ہو گیا! اب Chrome کھولیں اور اوپر paste کریں۔"}
  catch(e){const t=document.createElement("textarea");t.value=url;document.body.appendChild(t);t.select();try{document.execCommand("copy");if(m)m.textContent="✅ لنک کاپی ہو گیا! اب Chrome کھولیں اور اوپر paste کریں۔"}catch(e2){if(m)m.textContent=url}t.remove()}};
 window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;updateInstallBox()});
@@ -150,9 +220,9 @@ window.addEventListener("appinstalled",()=>{localStorage.setItem("khanAdminInsta
 window.installAdmin=async()=>{if(deferredInstall){deferredInstall.prompt();const r=await deferredInstall.userChoice;deferredInstall=null;if(r&&r.outcome==="accepted")localStorage.setItem("khanAdminInstalled","1");updateInstallBox();return}
  const target=inAppBrowser()?$("inAppWarn"):$("installHelp");
  if(target){target.scrollIntoView({behavior:"smooth",block:"center"});target.style.background="#fff3cd";target.style.borderRadius="12px";target.style.padding="10px"}};
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js?v=34").catch(()=>{});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js?v=43").catch(()=>{});
 updateInstallBox();
 // Persistent login: silently refresh the saved session so reopening the icon stays logged in.
 async function refreshAuth(){if(!auth||!auth.refresh_token)return;try{const r=await fetch(SUPABASE_URL+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:auth.refresh_token})});if(!r.ok)return;const j=await r.json();if(j.access_token){auth={access_token:j.access_token,refresh_token:j.refresh_token||auth.refresh_token,email:j.user?.email||auth.email};localStorage.setItem("khanAdminAuth",JSON.stringify(auth))}}catch(e){}}
 render();if(auth){refreshAuth().then(()=>load())}setInterval(()=>{if(auth&&!document.hidden&&tab!=="pay")load(true)},5000);document.addEventListener("visibilitychange",()=>{if(auth&&!document.hidden&&tab!=="pay")load(true)});
-</script><script src="chat.js?v=v37"></script></body></html>
+</script><script src="chat.js?v=v43"></script></body></html>
