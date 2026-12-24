@@ -197,3 +197,20 @@ create unique index if not exists khan_orders_one_active_rider
 drop policy if exists "khan products delete" on public.khan_products;
 create policy "khan products delete" on public.khan_products for delete
   using (true);
+
+-- v23: KHAN Admin owner dashboard + online payment placeholder
+-- Admin allowlist: insert owner email once, e.g.
+-- insert into public.khan_admins(email) values ('YOUR-EMAIL@example.com');
+create table if not exists public.khan_admins (
+  email text primary key, created_at timestamptz default now());
+alter table public.khan_admins enable row level security;
+drop policy if exists "khan admins read" on public.khan_admins;
+create policy "khan admins read" on public.khan_admins for select using (true);
+-- payment_status: 'cod' (rider collects cash) | 'paid_online' (JazzCash/Easypaisa,
+-- rider collects NO cash). No online payment is active until merchant accounts
+-- + API keys are connected; never put payment secret keys in the app/chat.
+alter table public.khan_orders add column if not exists payment_status text not null default 'cod';
+alter table public.khan_orders add column if not exists payment_method text;
+alter table public.khan_profiles drop constraint if exists khan_profiles_role_check;
+alter table public.khan_profiles add constraint khan_profiles_role_check
+  check (role in ('buyer','shop_owner','rider','admin'));
