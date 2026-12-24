@@ -17,7 +17,7 @@ button.red{background:#c0392b}button.grey{background:#eef3ee;color:#123}button.o
 .warn{background:#fff3cd;border:1.5px solid #e6c200;border-radius:14px;padding:12px;margin:12px 0;font-size:14px}
 .err{color:#c0392b;font-weight:700}.ok{color:#0b7a3e;font-weight:700}img.thumb{width:52px;height:52px;object-fit:cover;border-radius:10px}
 </style></head><body>
-<h1>👑 KHAN Admin</h1><p class="muted">Owner dashboard — مالک کا ڈیش بورڈ • v24</p>
+<h1>👑 KHAN Admin</h1><p class="muted">Owner dashboard — مالک کا ڈیش بورڈ • v25</p>
 <div id="app"></div>
 <script>
 const SUPABASE_URL="https://khzqerdrhzdrkhdxfaxn.supabase.co",SUPABASE_KEY="sb_publishable_0LIpUqxt0wjVxlmjOswCkQ_EHk3ZmDq";
@@ -47,22 +47,24 @@ window.login=async()=>{msg="";try{const j=await api("/auth/v1/token?grant_type=p
  auth={access_token:j.access_token,refresh_token:j.refresh_token,email:j.user?.email};localStorage.setItem("khanAdminAuth",JSON.stringify(auth));
  if(!ADMIN_EMAILS.map(e=>e.toLowerCase()).includes(String(auth.email||"").toLowerCase())){msg="⛔ Blocked: this account is not the owner. Only the owner can open KHAN Admin. — یہ اکاؤنٹ مالک کا نہیں ہے، Admin نہیں کھلے گا۔";auth=null;localStorage.removeItem("khanAdminAuth");render();return}
  await load()}catch(e){msg="Wrong email or password.";render()}};
-window.logout=()=>{auth=null;localStorage.removeItem("khanAdminAuth");msg="";render()};
-async function load(){msg="Loading…";render();
+window.logout=()=>{auth=null;localStorage.removeItem("khanAdminAuth");if(!silent)msg="";render()};
+async function load(silent){if(!silent){msg="Loading…";render()}
  const get=async t=>{try{return await api(`/rest/v1/${t}?select=*&order=created_at.desc&limit=500`)}catch{return[]}};
  [D.orders,D.products,D.profiles,D.shops,D.riders]=await Promise.all([get("khan_orders"),get("khan_products"),get("khan_profiles"),get("khan_shops"),get("khan_riders")]);
  msg="";render()}
 const live=o=>!["cancelled","refunded"].includes(o.status);
+const completed=o=>o.status==="delivered"||o.status==="completed"||o.rider_status==="delivered"||o.rider_status==="completed";
+const orderStage=o=>o.status==="cancelled"?"❌ Cancelled":completed(o)?"✅ Completed":o.rider_status==="picked"||o.status==="dispatched"?"🛵 On the way":o.rider_status==="accepted"?"🛵 Rider accepted":o.status==="packed"?"📦 Packed":"🧾 Order received";
 const sub=o=>+o.subtotal||((+o.total||0)-(+o.delivery_fee||100));
 const fee=o=>+o.app_fee||Math.round(sub(o)*0.05);
-function shopStats(){const m={};D.orders.filter(live).forEach(o=>{(o.items||[]).forEach(i=>{const s=i.shop||o.pickup_shop||"Unknown shop";m[s]=m[s]||{shop:s,sales:0,orders:new Set(),items:0};const v=(+i.price||0)*(+i.qty||1);m[s].sales+=v;m[s].items+=+i.qty||1;m[s].orders.add(o.id)})});
- return Object.values(m).map(s=>({...s,orders:s.orders.size,commission:Math.round(s.sales*0.05),seller:s.sales-Math.round(s.sales*0.05)})).sort((a,b)=>b.sales-a.sales)}
-function vDash(){const o=D.orders.filter(live),sales=o.reduce((a,x)=>a+sub(x),0),comm=o.reduce((a,x)=>a+fee(x),0),del=o.reduce((a,x)=>a+(+x.delivery_fee||100),0);
+function shopStats(){const m={};D.orders.filter(live).forEach(o=>{(o.items||[]).forEach(i=>{const s=i.shop||o.pickup_shop||"Unknown shop";m[s]=m[s]||{shop:s,sales:0,pendingSales:0,orders:new Set(),items:0};const v=(+i.price||0)*(+i.qty||1);if(completed(o))m[s].sales+=v;else m[s].pendingSales+=v;m[s].items+=+i.qty||1;m[s].orders.add(o.id)})});
+ return Object.values(m).map(s=>({...s,orders:s.orders.size,commission:Math.round(s.sales*0.05),pendingCommission:Math.round(s.pendingSales*0.05),seller:s.sales-Math.round(s.sales*0.05)})).sort((a,b)=>(b.sales+b.pendingSales)-(a.sales+a.pendingSales))}
+function vDash(){const o=D.orders.filter(live),done=o.filter(completed),pend=o.filter(x=>!completed(x)),sales=done.reduce((a,x)=>a+sub(x),0),pendSales=pend.reduce((a,x)=>a+sub(x),0),comm=done.reduce((a,x)=>a+fee(x),0),pendComm=pend.reduce((a,x)=>a+fee(x),0),del=done.reduce((a,x)=>a+(+x.delivery_fee||100),0);
  const paid=o.filter(x=>x.payment_status==="paid_online").length;
  $("body").innerHTML=`<div class="grid">
- <div class="stat"><b>${rs(sales)}</b>Total sales (all shops)</div>
- <div class="stat"><b>${rs(comm)}</b>Your commission 5%<br><span class="muted">Rs 50 per Rs 1,000</span></div>
- <div class="stat"><b>${rs(del)}</b>Delivery fees (Rs 100/order)</div>
+ <div class="stat"><b>${rs(sales)}</b>Completed sales (all shops)<br><span class="muted">Pending sales ${rs(pendSales)}</span></div>
+ <div class="stat"><b>${rs(comm)}</b>Your commission earned 5%<br><span class="muted">Only after delivery • Rs 50 per Rs 1,000<br>Pending commission ${rs(pendComm)}</span></div>
+ <div class="stat"><b>${rs(del)}</b>Delivery fees completed (Rs 100/order)</div>
  <div class="stat"><b>${D.orders.length}</b>Orders (${o.length} active)</div>
  <div class="stat"><b>${D.profiles.filter(p=>p.role==="shop_owner").length}</b>Sellers</div>
  <div class="stat"><b>${D.profiles.filter(p=>p.role==="buyer").length}</b>Buyers</div>
@@ -71,7 +73,7 @@ function vDash(){const o=D.orders.filter(live),sales=o.reduce((a,x)=>a+sub(x),0)
  <div class="card"><button onclick="load()">🔄 Refresh data</button></div>`}
 function vShops(){const s=shopStats();$("body").innerHTML=`<div class="card"><h3>🏪 Sales & commission per shop</h3>
  ${s.length?s.map(x=>`<div class="row"><div><b>${esc(x.shop)}</b><br><span class="muted">${x.orders} orders • ${x.items} items</span></div>
- <div style="text-align:right">Sales ${rs(x.sales)}<br><span class="ok">Commission owed to you: ${rs(x.commission)}</span><br><span class="muted">Seller gets ${rs(x.seller)}</span></div></div>`).join(""):'<p class="muted">No orders yet.</p>'}</div>
+ <div style="text-align:right">Completed sales ${rs(x.sales)}<br><span class="ok">Commission earned (delivered): ${rs(x.commission)}<br><span class="muted">Pending commission: ${rs(x.pendingCommission)} • Pending sales ${rs(x.pendingSales)}</span></span><br><span class="muted">Seller gets ${rs(x.seller)}</span></div></div>`).join(""):'<p class="muted">No orders yet.</p>'}</div>
  <div class="card"><h3>Registered shops</h3>${D.shops.map(x=>`<div class="row"><span>${esc(x.name)}</span><span class="badge">${esc(x.area||x.city||"")}</span></div>`).join("")||'<p class="muted">None in khan_shops table yet.</p>'}</div>`}
 function vPeople(){const g=r=>D.profiles.filter(p=>p.role===r);
  const list=(t,arr,f)=>`<div class="card"><h3>${t} (${arr.length})</h3>${arr.map(f).join("")||'<p class="muted">None yet.</p>'}</div>`;
@@ -79,10 +81,10 @@ function vPeople(){const g=r=>D.profiles.filter(p=>p.role===r);
  +list("🛒 Buyers",g("buyer"),p=>`<div class="row"><span><b>${esc(p.name||"Buyer")}</b><br><span class="muted">${esc(p.phone||"")}</span></span></div>`)
  +list("🛵 Riders",D.riders,p=>`<div class="row"><span><b>${esc(p.name||"Rider")}</b><br><span class="muted">${esc(p.phone||"")} • ${esc(p.area||"")}</span></span><span class="badge">${p.online?"Online":"Offline"}</span></div>`)}
 function vOrders(){$("body").innerHTML=`<div class="card"><h3>📦 All orders</h3>${D.orders.map(o=>`<div class="row"><div>
- <b>${esc(o.order_code||o.id)}</b> <span class="badge">${esc(o.status)}</span> <span class="badge">${o.payment_status==="paid_online"?"💳 Paid online — rider collects NO cash":"💵 COD — rider collects cash"}</span><br>
+ <b>${esc(o.order_code||o.id)}</b> <span class="badge">${orderStage(o)}</span> <span class="badge">${o.payment_status==="paid_online"?"💳 Paid online — rider collects NO cash":"💵 COD — rider collects cash"}</span><br>
  <span class="muted">${esc(o.customer_name)} • ${esc(o.phone)} • ${esc(o.address)}</span><br>
  ${(o.items||[]).map(i=>esc(i.name)+" ×"+(i.qty||1)+" ("+esc(i.shop||"")+")").join(", ")}<br>
- Total ${rs(o.total)} • Sales ${rs(sub(o))} • <span class="ok">Commission ${rs(fee(o))}</span> • Delivery ${rs(o.delivery_fee||100)}${o.rider_name?" • Rider: "+esc(o.rider_name):""}</div>
+ Total ${rs(o.total)} • Sales ${rs(sub(o))} • <span class="ok">${completed(o)?"Commission earned":"Pending commission"} ${rs(fee(o))}</span> • Delivery ${rs(o.delivery_fee||100)}${o.rider_name?" • Rider: "+esc(o.rider_name):""}</div>
  <div>${live(o)?`<button class="red" onclick="cancelOrder(${o.id})">Cancel</button>`:""}</div></div>`).join("")||'<p class="muted">No orders yet.</p>'}</div>`}
 window.cancelOrder=async id=>{if(!confirm("Cancel this order?"))return;try{await api(`/rest/v1/khan_orders?id=eq.${id}`,{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({status:"cancelled",cancel_reason:"Cancelled by admin"})});msg="Order cancelled ✅";await load()}catch(e){msg="Cancel failed: "+e.message;render()}};
 function vProducts(){$("body").innerHTML=`<div class="card"><h3>🛍️ All products</h3>${D.products.map(p=>`<div class="row">
@@ -101,5 +103,5 @@ function vPay(){const s=JSON.parse(localStorage.getItem("khanPaySettings")||"{}"
  <p class="muted">Saved only on this phone for now. Real automatic deduction needs JazzCash/Easypaisa merchant account + their API keys — never share those keys in chat.</p></div>`}
 window.savePay=()=>{localStorage.setItem("khanPaySettings",JSON.stringify({jazzcash:$("jc").value.trim(),easypaisa:$("ep").value.trim()}));msg="Payment numbers saved on this phone ✅";render()};
 if(auth&&!ADMIN_EMAILS.map(e=>e.toLowerCase()).includes(String(auth.email||"").toLowerCase())){auth=null;localStorage.removeItem("khanAdminAuth");msg="⛔ Blocked: this account is not the owner. Only the owner can open KHAN Admin. — یہ اکاؤنٹ مالک کا نہیں ہے، Admin نہیں کھلے گا۔"}
-render();if(auth)load();
+render();if(auth)load();setInterval(()=>{if(auth&&!document.hidden&&tab!=="pay")load(true)},15000);document.addEventListener("visibilitychange",()=>{if(auth&&!document.hidden&&tab!=="pay")load(true)});
 </script></body></html>
