@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KHAN Admin — Owner Dashboard</title><meta name="theme-color" content="#0b7a3e">
-<meta name="robots" content="noindex,nofollow">
+<meta name="robots" content="noindex,nofollow"><link rel="manifest" href="admin-manifest.json?v=26"><link rel="icon" href="admin-icon.svg"><link rel="apple-touch-icon" href="admin-icon.svg"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="KHAN Admin"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 *{box-sizing:border-box}body{font-family:system-ui,sans-serif;background:#e9f5ec;color:#123;margin:0;padding:14px;max-width:760px;margin-inline:auto}
 h1{color:#0b7a3e;margin:6px 0 2px;font-size:26px}.muted{color:#567;font-size:14px}
@@ -17,7 +17,18 @@ button.red{background:#c0392b}button.grey{background:#eef3ee;color:#123}button.o
 .warn{background:#fff3cd;border:1.5px solid #e6c200;border-radius:14px;padding:12px;margin:12px 0;font-size:14px}
 .err{color:#c0392b;font-weight:700}.ok{color:#0b7a3e;font-weight:700}img.thumb{width:52px;height:52px;object-fit:cover;border-radius:10px}
 </style></head><body>
-<h1>👑 KHAN Admin</h1><p class="muted">Owner dashboard — مالک کا ڈیش بورڈ • v25</p>
+<h1>👑 KHAN Admin</h1><p class="muted">Owner dashboard — مالک کا ڈیش بورڈ • v26</p>
+<div id="installBox" class="card" style="border:2px solid #0b7a3e">
+<h3 style="margin:4px 0">📲 KHAN Admin ایپ انسٹال کریں</h3>
+<p class="muted" style="margin:6px 0">ایک بار انسٹال کریں، پھر فون کی ہوم اسکرین پر <b>KHAN Admin</b> آئیکن آ جائے گا۔ پھر لنک کی ضرورت نہیں — آئیکن دبائیں، Admin کھل جائے گا اور لاگ اِن محفوظ رہے گا۔</p>
+<button id="installBtn" onclick="installAdmin()" style="width:100%">📲 Install KHAN Admin — انسٹال کریں</button>
+<div id="installHelp" class="muted" style="margin-top:10px;line-height:1.9">
+<b>اگر بٹن سے انسٹال نہ ہو تو:</b><br>
+1️⃣ Chrome میں اوپر <b>⋮</b> دبائیں<br>
+2️⃣ <b>Install app</b> یا <b>Add to Home screen</b> دبائیں<br>
+3️⃣ <b>Install / Add</b> دبائیں — ہوم اسکرین پر 👑 KHAN Admin آ جائے گا<br>
+<span>iPhone: Share ⬆️ ← Add to Home Screen</span>
+</div></div>
 <div id="app"></div>
 <script>
 const SUPABASE_URL="https://khzqerdrhzdrkhdxfaxn.supabase.co",SUPABASE_KEY="sb_publishable_0LIpUqxt0wjVxlmjOswCkQ_EHk3ZmDq";
@@ -47,7 +58,7 @@ window.login=async()=>{msg="";try{const j=await api("/auth/v1/token?grant_type=p
  auth={access_token:j.access_token,refresh_token:j.refresh_token,email:j.user?.email};localStorage.setItem("khanAdminAuth",JSON.stringify(auth));
  if(!ADMIN_EMAILS.map(e=>e.toLowerCase()).includes(String(auth.email||"").toLowerCase())){msg="⛔ Blocked: this account is not the owner. Only the owner can open KHAN Admin. — یہ اکاؤنٹ مالک کا نہیں ہے، Admin نہیں کھلے گا۔";auth=null;localStorage.removeItem("khanAdminAuth");render();return}
  await load()}catch(e){msg="Wrong email or password.";render()}};
-window.logout=()=>{auth=null;localStorage.removeItem("khanAdminAuth");if(!silent)msg="";render()};
+window.logout=()=>{auth=null;localStorage.removeItem("khanAdminAuth");msg="لاگ اِن ختم ہو گیا۔ دوبارہ کھولنے کے لیے ہوم اسکرین کا KHAN Admin آئیکن دبائیں اور وہی ای میل/پاس ورڈ لکھیں۔";render()};
 async function load(silent){if(!silent){msg="Loading…";render()}
  const get=async t=>{try{return await api(`/rest/v1/${t}?select=*&order=created_at.desc&limit=500`)}catch{return[]}};
  [D.orders,D.products,D.profiles,D.shops,D.riders]=await Promise.all([get("khan_orders"),get("khan_products"),get("khan_profiles"),get("khan_shops"),get("khan_riders")]);
@@ -103,5 +114,18 @@ function vPay(){const s=JSON.parse(localStorage.getItem("khanPaySettings")||"{}"
  <p class="muted">Saved only on this phone for now. Real automatic deduction needs JazzCash/Easypaisa merchant account + their API keys — never share those keys in chat.</p></div>`}
 window.savePay=()=>{localStorage.setItem("khanPaySettings",JSON.stringify({jazzcash:$("jc").value.trim(),easypaisa:$("ep").value.trim()}));msg="Payment numbers saved on this phone ✅";render()};
 if(auth&&!ADMIN_EMAILS.map(e=>e.toLowerCase()).includes(String(auth.email||"").toLowerCase())){auth=null;localStorage.removeItem("khanAdminAuth");msg="⛔ Blocked: this account is not the owner. Only the owner can open KHAN Admin. — یہ اکاؤنٹ مالک کا نہیں ہے، Admin نہیں کھلے گا۔"}
-render();if(auth)load();setInterval(()=>{if(auth&&!document.hidden&&tab!=="pay")load(true)},15000);document.addEventListener("visibilitychange",()=>{if(auth&&!document.hidden&&tab!=="pay")load(true)});
+
+// --- Installable KHAN Admin app (separate icon, no link needed after install) ---
+let deferredInstall=null;
+const isStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true||document.referrer.startsWith("android-app://");
+function updateInstallBox(){const b=$("installBox");if(!b)return;b.style.display=(isStandalone()||localStorage.getItem("khanAdminInstalled")==="1")?"none":"block"}
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;localStorage.removeItem("khanAdminInstalled");updateInstallBox()});
+window.addEventListener("appinstalled",()=>{localStorage.setItem("khanAdminInstalled","1");updateInstallBox();msg="✅ KHAN Admin انسٹال ہو گیا! اب ہوم اسکرین کے آئیکن سے کھولیں۔";render()});
+window.installAdmin=async()=>{if(deferredInstall){deferredInstall.prompt();const r=await deferredInstall.userChoice;deferredInstall=null;if(r&&r.outcome==="accepted"){localStorage.setItem("khanAdminInstalled","1");updateInstallBox()}return}
+ const help=$("installHelp");if(help){help.scrollIntoView({behavior:"smooth",block:"center"});help.style.background="#fff3cd";help.style.borderRadius="12px";help.style.padding="10px"}};
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js?v=26").catch(()=>{});
+updateInstallBox();
+// Persistent login: silently refresh the saved session so reopening the icon stays logged in.
+async function refreshAuth(){if(!auth||!auth.refresh_token)return;try{const r=await fetch(SUPABASE_URL+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:auth.refresh_token})});if(!r.ok)return;const j=await r.json();if(j.access_token){auth={access_token:j.access_token,refresh_token:j.refresh_token||auth.refresh_token,email:j.user?.email||auth.email};localStorage.setItem("khanAdminAuth",JSON.stringify(auth))}}catch(e){}}
+render();if(auth){refreshAuth().then(()=>load())}setInterval(()=>{if(auth&&!document.hidden&&tab!=="pay")load(true)},15000);document.addEventListener("visibilitychange",()=>{if(auth&&!document.hidden&&tab!=="pay")load(true)});
 </script></body></html>
