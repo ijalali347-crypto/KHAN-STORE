@@ -235,3 +235,19 @@ drop policy if exists "khan products admin delete" on public.khan_products;
 create policy "khan products admin delete" on public.khan_products
   for delete to authenticated
   using (lower(coalesce(auth.jwt()->>'email','')) = 'ijalali347@gmail.com');
+
+-- v35 KHAN Chat: customer<->shop, support, admin sees all (demo policies like rest; tighten RLS before scale)
+create table if not exists public.khan_messages(
+ id uuid primary key default gen_random_uuid(),
+ thread_key text not null, thread_type text not null default 'shop',
+ buyer_email text, buyer_name text, shop_name text, seller_email text,
+ product_ref text, product_name text, order_code text,
+ sender_role text, sender_name text, sender_email text,
+ body text default '', audio_url text default '',
+ created_at timestamptz not null default now());
+create index if not exists khan_messages_thread_idx on public.khan_messages(thread_key,created_at);
+alter table public.khan_messages enable row level security;
+drop policy if exists "khan messages read" on public.khan_messages;
+create policy "khan messages read" on public.khan_messages for select to anon,authenticated using(true);
+drop policy if exists "khan messages insert" on public.khan_messages;
+create policy "khan messages insert" on public.khan_messages for insert to anon,authenticated with check(true);
