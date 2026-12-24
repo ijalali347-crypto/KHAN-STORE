@@ -251,3 +251,8 @@ drop policy if exists "khan messages read" on public.khan_messages;
 create policy "khan messages read" on public.khan_messages for select to anon,authenticated using(true);
 drop policy if exists "khan messages insert" on public.khan_messages;
 create policy "khan messages insert" on public.khan_messages for insert to anon,authenticated with check(true);
+
+-- v39 KHAN multi product photos: up to 5, first is main (photo_url kept for old apps)
+alter table public.khan_products add column if not exists photo_urls jsonb not null default '[]'::jsonb;
+update public.khan_products set photo_urls=jsonb_build_array(photo_url)
+ where photo_url is not null and photo_url<>'' and (photo_urls is null or photo_urls='[]'::jsonb);
