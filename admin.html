@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KHAN Admin — Owner Dashboard</title><meta name="theme-color" content="#0b7a3e">
-<meta name="robots" content="noindex,nofollow"><link rel="manifest" href="admin-manifest.json?v=26"><link rel="icon" href="admin-icon.svg"><link rel="apple-touch-icon" href="admin-icon.svg"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="KHAN Admin"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="robots" content="noindex,nofollow"><link rel="manifest" href="admin-manifest.json?v=27"><link rel="icon" type="image/png" sizes="192x192" href="admin-icon-192.png"><link rel="apple-touch-icon" href="admin-icon-192.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="KHAN Admin"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
 *{box-sizing:border-box}body{font-family:system-ui,sans-serif;background:#e9f5ec;color:#123;margin:0;padding:14px;max-width:760px;margin-inline:auto}
 h1{color:#0b7a3e;margin:6px 0 2px;font-size:26px}.muted{color:#567;font-size:14px}
@@ -17,16 +17,19 @@ button.red{background:#c0392b}button.grey{background:#eef3ee;color:#123}button.o
 .warn{background:#fff3cd;border:1.5px solid #e6c200;border-radius:14px;padding:12px;margin:12px 0;font-size:14px}
 .err{color:#c0392b;font-weight:700}.ok{color:#0b7a3e;font-weight:700}img.thumb{width:52px;height:52px;object-fit:cover;border-radius:10px}
 </style></head><body>
-<h1>👑 KHAN Admin</h1><p class="muted">Owner dashboard — مالک کا ڈیش بورڈ • v26</p>
+<h1>👑 KHAN Admin</h1><p class="muted">Owner dashboard — مالک کا ڈیش بورڈ • v27</p>
 <div id="installBox" class="card" style="border:2px solid #0b7a3e">
 <h3 style="margin:4px 0">📲 KHAN Admin ایپ انسٹال کریں</h3>
 <p class="muted" style="margin:6px 0">ایک بار انسٹال کریں، پھر فون کی ہوم اسکرین پر <b>KHAN Admin</b> آئیکن آ جائے گا۔ پھر لنک کی ضرورت نہیں — آئیکن دبائیں، Admin کھل جائے گا اور لاگ اِن محفوظ رہے گا۔</p>
+<div id="inAppWarn" class="warn" style="display:none">⚠️ <b>یہ صفحہ کسی ایپ کے اندر کھلا ہے، یہاں انسٹال نہیں ہوگا۔</b><br>نیچے والا بٹن دبا کر لنک کاپی کریں، پھر <b>Chrome</b> کھول کر اوپر لنک چسپاں (paste) کریں۔ وہاں انسٹال کا آپشن آئے گا۔<br><button class="orange" onclick="copyAdminLink()" style="width:100%;margin-top:8px">📋 لنک کاپی کریں — Copy link</button><p id="copyMsg" class="ok" style="margin:6px 0 0"></p></div>
 <button id="installBtn" onclick="installAdmin()" style="width:100%">📲 Install KHAN Admin — انسٹال کریں</button>
+<p id="installedMsg" class="ok" style="display:none;margin:8px 0 0">✅ KHAN Admin انسٹال ہے — آپ آئیکن سے کھول رہے ہیں۔</p>
 <div id="installHelp" class="muted" style="margin-top:10px;line-height:1.9">
-<b>اگر بٹن سے انسٹال نہ ہو تو:</b><br>
-1️⃣ Chrome میں اوپر <b>⋮</b> دبائیں<br>
-2️⃣ <b>Install app</b> یا <b>Add to Home screen</b> دبائیں<br>
-3️⃣ <b>Install / Add</b> دبائیں — ہوم اسکرین پر 👑 KHAN Admin آ جائے گا<br>
+<b>اگر اوپر والے بٹن سے انسٹال نہ ہو تو خود کریں:</b><br>
+1️⃣ یہ صفحہ <b>Chrome</b> میں کھولیں (کسی ایپ کے اندر نہیں)<br>
+2️⃣ Chrome میں اوپر دائیں طرف <b>⋮</b> (تین نقطے) دبائیں<br>
+3️⃣ <b>Install app</b> دبائیں — اگر یہ نہ ہو تو <b>Add to Home screen</b> دبائیں<br>
+4️⃣ <b>Install / Add</b> دبائیں — ہوم اسکرین پر 👑 <b>KHAN Admin</b> آئیکن آ جائے گا<br>
 <span>iPhone: Share ⬆️ ← Add to Home Screen</span>
 </div></div>
 <div id="app"></div>
@@ -118,12 +121,23 @@ if(auth&&!ADMIN_EMAILS.map(e=>e.toLowerCase()).includes(String(auth.email||"").t
 // --- Installable KHAN Admin app (separate icon, no link needed after install) ---
 let deferredInstall=null;
 const isStandalone=()=>matchMedia("(display-mode: standalone)").matches||navigator.standalone===true||document.referrer.startsWith("android-app://");
-function updateInstallBox(){const b=$("installBox");if(!b)return;b.style.display=(isStandalone()||localStorage.getItem("khanAdminInstalled")==="1")?"none":"block"}
-window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;localStorage.removeItem("khanAdminInstalled");updateInstallBox()});
-window.addEventListener("appinstalled",()=>{localStorage.setItem("khanAdminInstalled","1");updateInstallBox();msg="✅ KHAN Admin انسٹال ہو گیا! اب ہوم اسکرین کے آئیکن سے کھولیں۔";render()});
-window.installAdmin=async()=>{if(deferredInstall){deferredInstall.prompt();const r=await deferredInstall.userChoice;deferredInstall=null;if(r&&r.outcome==="accepted"){localStorage.setItem("khanAdminInstalled","1");updateInstallBox()}return}
- const help=$("installHelp");if(help){help.scrollIntoView({behavior:"smooth",block:"center"});help.style.background="#fff3cd";help.style.borderRadius="12px";help.style.padding="10px"}};
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js?v=26").catch(()=>{});
+// In-app browsers (chat/social app webviews) cannot install PWAs: no prompt, no menu option.
+const inAppBrowser=()=>{const ua=navigator.userAgent||"";return /\bwv\b|FBAN|FBAV|FB_IAB|Instagram|WhatsApp|Line\/|MicroMessenger|Snapchat|TikTok|musical_ly|Twitter/i.test(ua)};
+function updateInstallBox(){const b=$("installBox");if(!b)return;b.style.display="block"; // banner always visible
+ const sa=isStandalone();if(!sa)localStorage.removeItem("khanAdminInstalled"); // stale flag must not hide install
+ const btn=$("installBtn"),done=$("installedMsg"),warn=$("inAppWarn"),help=$("installHelp");
+ if(btn)btn.style.display=sa?"none":"block";if(done)done.style.display=sa?"block":"none";
+ if(help)help.style.display=sa?"none":"block";
+ if(warn)warn.style.display=(!sa&&inAppBrowser())?"block":"none"}
+window.copyAdminLink=async()=>{const url="https://ijalali347-crypto.github.io/KHAN-STORE/admin.html?v=27";const m=$("copyMsg");
+ try{await navigator.clipboard.writeText(url);if(m)m.textContent="✅ لنک کاپی ہو گیا! اب Chrome کھولیں اور اوپر paste کریں۔"}
+ catch(e){const t=document.createElement("textarea");t.value=url;document.body.appendChild(t);t.select();try{document.execCommand("copy");if(m)m.textContent="✅ لنک کاپی ہو گیا! اب Chrome کھولیں اور اوپر paste کریں۔"}catch(e2){if(m)m.textContent=url}t.remove()}};
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();deferredInstall=e;updateInstallBox()});
+window.addEventListener("appinstalled",()=>{localStorage.setItem("khanAdminInstalled","1");msg="✅ KHAN Admin انسٹال ہو گیا! اب ہوم اسکرین کے آئیکن سے کھولیں۔";updateInstallBox();render()});
+window.installAdmin=async()=>{if(deferredInstall){deferredInstall.prompt();const r=await deferredInstall.userChoice;deferredInstall=null;if(r&&r.outcome==="accepted")localStorage.setItem("khanAdminInstalled","1");updateInstallBox();return}
+ const target=inAppBrowser()?$("inAppWarn"):$("installHelp");
+ if(target){target.scrollIntoView({behavior:"smooth",block:"center"});target.style.background="#fff3cd";target.style.borderRadius="12px";target.style.padding="10px"}};
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js?v=27").catch(()=>{});
 updateInstallBox();
 // Persistent login: silently refresh the saved session so reopening the icon stays logged in.
 async function refreshAuth(){if(!auth||!auth.refresh_token)return;try{const r=await fetch(SUPABASE_URL+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:auth.refresh_token})});if(!r.ok)return;const j=await r.json();if(j.access_token){auth={access_token:j.access_token,refresh_token:j.refresh_token||auth.refresh_token,email:j.user?.email||auth.email};localStorage.setItem("khanAdminAuth",JSON.stringify(auth))}}catch(e){}}
