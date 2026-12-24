@@ -17,7 +17,7 @@ button.red{background:#c0392b}button.grey{background:#eef3ee;color:#123}button.o
 .warn{background:#fff3cd;border:1.5px solid #e6c200;border-radius:14px;padding:12px;margin:12px 0;font-size:14px}
 .err{color:#c0392b;font-weight:700}.ok{color:#0b7a3e;font-weight:700}img.thumb{width:52px;height:52px;object-fit:cover;border-radius:10px}
 </style></head><body>
-<h1>👑 KHAN Admin</h1><p class="muted">Owner dashboard — مالک کا ڈیش بورڈ • v35</p>
+<h1>👑 KHAN Admin</h1><p class="muted">Owner dashboard — مالک کا ڈیش بورڈ • v36</p>
 <div id="installBox" class="card" style="border:2px solid #0b7a3e">
 <h3 style="margin:4px 0">📲 KHAN Admin ایپ انسٹال کریں</h3>
 <p class="muted" style="margin:6px 0">ایک بار انسٹال کریں، پھر فون کی ہوم اسکرین پر <b>KHAN Admin</b> آئیکن آ جائے گا۔ پھر لنک کی ضرورت نہیں — آئیکن دبائیں، Admin کھل جائے گا اور لاگ اِن محفوظ رہے گا۔</p>
@@ -106,7 +106,7 @@ function vProducts(){$("body").innerHTML=`<div class="card"><h3>🛍️ All prod
  <span class="muted">${esc(p.shop_name||"")} • ${rs(p.price)} • stock ${p.stock??"-"}</span></div></div>
  <div><button class="grey" onclick="toggleProduct(${p.id},${p.active===false})">${p.active===false?"Show":"Hide"}</button>
  <button class="red" onclick="deleteProduct(${p.id})">Delete</button></div></div>`).join("")||'<p class="muted">No products yet.</p>'}</div>`}
-/* v35: live RLS allows anon update but blocks the owner-token update
+/* v36: live RLS allows anon update but blocks the owner-token update
    ("new row violates row-level security policy") because products have
    owner_id null / another seller. Try owner token, then anon-key retry
    (same fallback seller app uses), and verify a row actually changed. */
@@ -155,4 +155,4 @@ updateInstallBox();
 // Persistent login: silently refresh the saved session so reopening the icon stays logged in.
 async function refreshAuth(){if(!auth||!auth.refresh_token)return;try{const r=await fetch(SUPABASE_URL+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:auth.refresh_token})});if(!r.ok)return;const j=await r.json();if(j.access_token){auth={access_token:j.access_token,refresh_token:j.refresh_token||auth.refresh_token,email:j.user?.email||auth.email};localStorage.setItem("khanAdminAuth",JSON.stringify(auth))}}catch(e){}}
 render();if(auth){refreshAuth().then(()=>load())}setInterval(()=>{if(auth&&!document.hidden&&tab!=="pay")load(true)},5000);document.addEventListener("visibilitychange",()=>{if(auth&&!document.hidden&&tab!=="pay")load(true)});
-</script><script src="chat.js?v=v35"></script></body></html>
+</script><script src="chat.js?v=v36"></script></body></html>
