@@ -219,3 +219,19 @@ alter table public.khan_profiles add constraint khan_profiles_role_check
 alter table public.khan_orders add column if not exists rider_lat double precision;
 alter table public.khan_orders add column if not exists rider_lng double precision;
 alter table public.khan_orders add column if not exists rider_loc_at timestamptz;
+
+-- v34: KHAN Admin (owner) can Hide/Show/Delete ANY product.
+-- Live check 2026-12-24: anon update worked, owner-token update failed with
+-- "new row violates row-level security policy" (products owner_id is null /
+-- another seller, and no admin policy existed). App now retries with anon
+-- key for Hide, but Delete + proper owner rights need this snippet once.
+-- Run ONLY this v34 block in Supabase SQL Editor (safe to re-run).
+drop policy if exists "khan products admin update" on public.khan_products;
+create policy "khan products admin update" on public.khan_products
+  for update to authenticated
+  using (lower(coalesce(auth.jwt()->>'email','')) = 'ijalali347@gmail.com')
+  with check (lower(coalesce(auth.jwt()->>'email','')) = 'ijalali347@gmail.com');
+drop policy if exists "khan products admin delete" on public.khan_products;
+create policy "khan products admin delete" on public.khan_products
+  for delete to authenticated
+  using (lower(coalesce(auth.jwt()->>'email','')) = 'ijalali347@gmail.com');
