@@ -17,14 +17,12 @@ button.red{background:#c0392b}button.grey{background:#eef3ee;color:#123}button.o
 .warn{background:#fff3cd;border:1.5px solid #e6c200;border-radius:14px;padding:12px;margin:12px 0;font-size:14px}
 .err{color:#c0392b;font-weight:700}.ok{color:#0b7a3e;font-weight:700}img.thumb{width:52px;height:52px;object-fit:cover;border-radius:10px}
 </style></head><body>
-<h1>👑 KHAN Admin</h1><p class="muted">Owner dashboard — مالک کا ڈیش بورڈ • v23</p>
+<h1>👑 KHAN Admin</h1><p class="muted">Owner dashboard — مالک کا ڈیش بورڈ • v24</p>
 <div id="app"></div>
 <script>
 const SUPABASE_URL="https://khzqerdrhzdrkhdxfaxn.supabase.co",SUPABASE_KEY="sb_publishable_0LIpUqxt0wjVxlmjOswCkQ_EHk3ZmDq";
-/* ADMIN ALLOWLIST: put owner email(s) here, e.g. ["you@example.com"].
-   Or add row in Supabase table khan_admins (see supabase-setup.sql v23).
-   While empty, any logged-in account can open this page — set it up soon. */
-const ADMIN_EMAILS=[];
+/* ADMIN ALLOWLIST: only these owner email(s) can open this dashboard. */
+const ADMIN_EMAILS=["ijalali347@gmail.com"];
 let auth=JSON.parse(localStorage.getItem("khanAdminAuth")||"null");
 let D={orders:[],products:[],profiles:[],shops:[],riders:[]},tab="dash",msg="";
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -38,17 +36,16 @@ function render(){
  <input id="pw" type="password" placeholder="Password (at least 6 characters)">
  <button onclick="login()" style="width:100%">Login — Admin</button>
  <p id="m" class="err">${esc(msg)}</p>
- <div class="warn">⚙️ <b>Setup:</b> after first login, add your email to <b>ADMIN_EMAILS</b> in admin.html or run the v23 SQL and insert your email into <b>khan_admins</b>. Until then any logged-in account can open this page.</div></div>`;return}
+ <p class="muted">🔒 Only the owner account can open this dashboard. — صرف مالک کا اکاؤنٹ کھل سکتا ہے۔</p></div>`;return}
  const tabs=[["dash","🏠 Dashboard"],["shops","🏪 Shops & Commission"],["people","👥 Sellers / Buyers / Riders"],["orders","📦 Orders"],["products","🛍️ Products"],["pay","💳 JazzCash / Easypaisa"]];
  $("app").innerHTML=`<div class="row"><span>✅ ${esc(auth.email||"")}</span><button class="grey" onclick="logout()">Logout</button></div>
- ${ADMIN_EMAILS.length?"":'<div class="warn">⚠️ Admin allowlist is empty — add your owner email (setup note on login screen / v23 SQL) so only you can open this.</div>'}
  <div class="tabs">${tabs.map(t=>`<button class="${tab===t[0]?"on":""}" onclick="tab='${t[0]}';render()">${t[1]}</button>`).join("")}</div>
  <p class="ok">${esc(msg)}</p><div id="body"></div>`;
  ({dash:vDash,shops:vShops,people:vPeople,orders:vOrders,products:vProducts,pay:vPay}[tab])();
 }
 window.login=async()=>{msg="";try{const j=await api("/auth/v1/token?grant_type=password",{method:"POST",body:JSON.stringify({email:$("em").value.trim(),password:$("pw").value})});
  auth={access_token:j.access_token,refresh_token:j.refresh_token,email:j.user?.email};localStorage.setItem("khanAdminAuth",JSON.stringify(auth));
- if(ADMIN_EMAILS.length&&!ADMIN_EMAILS.includes(auth.email)){msg="This email is not in the admin allowlist.";auth=null;localStorage.removeItem("khanAdminAuth");render();return}
+ if(!ADMIN_EMAILS.map(e=>e.toLowerCase()).includes(String(auth.email||"").toLowerCase())){msg="⛔ Blocked: this account is not the owner. Only the owner can open KHAN Admin. — یہ اکاؤنٹ مالک کا نہیں ہے، Admin نہیں کھلے گا۔";auth=null;localStorage.removeItem("khanAdminAuth");render();return}
  await load()}catch(e){msg="Wrong email or password.";render()}};
 window.logout=()=>{auth=null;localStorage.removeItem("khanAdminAuth");msg="";render()};
 async function load(){msg="Loading…";render();
@@ -103,5 +100,6 @@ function vPay(){const s=JSON.parse(localStorage.getItem("khanPaySettings")||"{}"
  <button onclick="savePay()">Save numbers on this phone</button>
  <p class="muted">Saved only on this phone for now. Real automatic deduction needs JazzCash/Easypaisa merchant account + their API keys — never share those keys in chat.</p></div>`}
 window.savePay=()=>{localStorage.setItem("khanPaySettings",JSON.stringify({jazzcash:$("jc").value.trim(),easypaisa:$("ep").value.trim()}));msg="Payment numbers saved on this phone ✅";render()};
+if(auth&&!ADMIN_EMAILS.map(e=>e.toLowerCase()).includes(String(auth.email||"").toLowerCase())){auth=null;localStorage.removeItem("khanAdminAuth");msg="⛔ Blocked: this account is not the owner. Only the owner can open KHAN Admin. — یہ اکاؤنٹ مالک کا نہیں ہے، Admin نہیں کھلے گا۔"}
 render();if(auth)load();
 </script></body></html>
