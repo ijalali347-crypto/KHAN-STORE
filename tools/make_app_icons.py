@@ -9,7 +9,7 @@ def font(sz):
         if os.path.exists(p): return ImageFont.truetype(p,sz)
     return ImageFont.load_default()
 GREEN=(8,110,55); GREEN2=(11,150,75); GOLD=(247,183,49); WHITE=(255,255,255); DARK=(20,45,35)
-TEAL=(0,105,110); ORANGE=(245,124,32); NAVY=(18,52,96); RED=(220,60,50)
+TEAL=(7,149,132); ORANGE=(245,124,32); NAVY=(18,52,96); RED=(220,60,50)
 
 def canvas(size,top,bottom,maskable):
     s=size*SS; img=Image.new("RGB",(s,s),top); d=ImageDraw.Draw(img,'RGBA')
@@ -48,7 +48,7 @@ def seller(size,maskable=False):
     d.rounded_rectangle([P(104,218)[0],P(104,218)[1],P(408,452)[0],P(408,452)[1]],radius=16*sc,fill=WHITE)
     # awning stripes
     for i in range(6):
-        x0=88+i*56; col=ORANGE if i%2==0 else GOLD
+        x0=88+i*56; col=(11,179,155) if i%2==0 else (217,255,244)
         d.polygon([P(x0,128),P(x0+56,128),P(x0+48,226),P(x0+8,226)],fill=col)
         x,y=P(x0+28,226); r=28*sc; d.pieslice([x-r,y-r,x+r,y+r],0,180,fill=col)
     d.rounded_rectangle([P(88,108)[0],P(88,108)[1],P(424,140)[0],P(424,140)[1]],radius=14*sc,fill=DARK)
