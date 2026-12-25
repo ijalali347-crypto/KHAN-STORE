@@ -207,7 +207,7 @@ body.seller .wrap{padding-bottom:28px}
 <div class="panel"><h3 data-i="pastOrders">Past Orders</h3><div id="shopPast" class="muted"></div></div>
 
 </div></section>
-<p class="muted" style="text-align:center">KHAN Shopping Store KPK v48 • <span id="netState"></span></p>
+<p class="muted" style="text-align:center">KHAN Shopping Store KPK v49 • <span id="netState"></span></p>
 </div>
 
 <nav><button class="on" id="navHome">🏠<br><span data-i="home">Home</span></button><button id="navCats">▦<br><span data-i="categories">Categories</span></button><button id="navCart" aria-label="Cart">🛍️<span class="n" id="cartN">0</span><small data-i="cart">Cart</small></button><button id="navOrders">📦<br><span data-i="orders">Orders</span></button><button id="navProfile">👤<br><span data-i="profile">Profile</span></button></nav>
@@ -265,12 +265,18 @@ const FOOD_DEMO=[
 ["Chicken Shawarma","Food • Shawarma",350,"shawarma","SAMPLE • Pizza Point Kohat","KDA","Chicken, fries and garlic sauce in a warm wrap"],
 ["BBQ Chicken Tikka","Food • BBQ",799,"bbqtikka","SAMPLE • BBQ Darbar Kohat","Kohat Cantt","Char-grilled chicken tikka skewers with raita"],
 ["Seekh Kebab Platter","Food • BBQ",999,"seekhkebab","SAMPLE • BBQ Darbar Kohat","Kohat Cantt","Seekh kebabs, naan, salad and chutney"],
-["Chicken Biryani","Food • Desi",350,"biryani","SAMPLE • BBQ Darbar Kohat","Kohat Cantt","Chicken biryani with raita and salad"]
+["Chicken Biryani","Food • Desi",350,"biryani","SAMPLE • Student Biryani","Kohat Main Bazaar","Chicken biryani with raita and salad"],
+["Beef Biryani","Food • Desi",450,"biryani","SAMPLE • Student Biryani","Kohat Main Bazaar","Beef biryani with raita and salad"],
+["Sindhi Biryani","Food • Desi",400,"biryani","SAMPLE • Student Biryani","Kohat Main Bazaar","Spicy Sindhi biryani with aloo, raita and salad"],
+["Vegetable Biryani","Food • Desi",300,"biryani","SAMPLE • Student Biryani","Kohat Main Bazaar","Vegetable biryani with raita and salad"]
 ].map((a,i)=>({id:"food-sample-"+i,name:a[0],category:a[1],price:a[2],photo:FP[a[3]]||"",photos:FP[a[3]]?[FP[a[3]]]:[],shop:a[4],area:a[5],desc:a[6],stock:99,city:"Kohat",storeSize:"small",shopType:"restaurant",sample:true,emoji:"🍔"}));
 function restaurantGroups(){const m={};products.filter(p=>!p.hidden&&isFood(p)).forEach(p=>{(m[p.shop]=m[p.shop]||[]).push(p)});return Object.entries(m).map(([shop,items])=>({shop,items,sample:items.some(x=>x.sample),area:items[0].area||shopAreaOf(items[0])||"Kohat",photo:(items.find(x=>x.photo)||{}).photo||""})).sort((a,b)=>(a.sample-b.sample)||a.shop.localeCompare(b.shop))}
 /* v47 food-first: photos first, no restaurant names until searched */
 let _foodQ="",_foodCat="All";
-const _fq=x=>String(x||"").toLowerCase().replace(/^sample\s*•\s*/,"").trim();
+const _fq=x=>String(x||"").toLowerCase().replace(/^sample\s*•\s*/,"").replace(/[^a-z0-9\u0600-\u06ff]+/g," ").trim();
+const _syn={biryani:"biryani biriani baryani",burger:"burger zinger smash",pizza:"pizza",bbq:"bbq tikka kebab seekh",kebab:"kebab seekh bbq",fries:"fries chips",chicken:"chicken",shawarma:"shawarma wrap",desi:"desi biryani"};
+const _foodHay=p=>_fq([p.name,p.category,p.desc,p.shop,p.area].join(" "))+" "+(_syn[_fq(p.name).split(" ").find(w=>_syn[w])]||"");
+const _foodMatch=(p,q)=>!q||q.split(" ").filter(Boolean).every(w=>_foodHay(p).includes(w)||(_syn[w]||"").split(" ").some(x=>x&&_foodHay(p).includes(x)));
 function foodCard(p){const ur=lang==="ur";return `<div class="foodCard">${p.photo?`<img src="${p.photo}" alt="${esc(p.name)}">`:`<div style="aspect-ratio:4/3;display:grid;place-items:center;font-size:54px;background:#fff4d6">🍔</div>`}<div class="fcBody"><b>${esc(p.name)}</b><span class="muted">${esc(String(p.category).replace("Food • ",""))}${p.sample?` • <span class="sampleBadge">SAMPLE / نمونہ</span>`:""}</span><div class="fcRow"><b>${rs(p.price)}</b><span>${cart[p.id]?`<span class="openBadge">🛒 ${cart[p.id]}</span> `:""}<button class="addbtn" aria-label="Add ${esc(p.name)}" onclick="addFood('${p.id}')">+</button></span></div></div></div>`}
 window.addFood=id=>{addCart(id);updateFoodResults()};
 window.setFoodCat=c=>{_foodCat=c;document.querySelectorAll(".foodChip").forEach(b=>b.classList.toggle("on",b.dataset.c===c));updateFoodResults()};
@@ -278,10 +284,10 @@ window.updateFoodResults=()=>{const box=document.getElementById("foodResults");i
  const all=products.filter(p=>!p.hidden&&isFood(p));
  const inCat=p=>_foodCat==="All"||String(p.category).replace("Food • ","")===_foodCat;
  /* specific restaurant search, e.g. Student Biryani -> that restaurant's full menu */
- const shopHits=q.length>=2?[...new Set(all.filter(p=>_fq(p.shop).includes(q)).map(p=>p.shop))]:[];
+ const shopHits=q.length>=2?[...new Set(all.filter(p=>_fq(p.shop).includes(q)&&!_foodMatch(p,q.replace(_fq(p.shop),"").trim())).map(p=>p.shop))].filter(shop=>q.split(" ").length>1||!all.some(p=>_fq(p.name).includes(q))):[];
  let html="";
  if(shopHits.length){html=shopHits.map(shop=>{const items=all.filter(p=>p.shop===shop&&inCat(p));const sample=items.some(x=>x.sample);return `<div class="restHead"><b>🍽️ ${esc(shop.replace(/^SAMPLE • /,""))}</b> ${sample?`<span class="sampleBadge">SAMPLE / نمونہ</span>`:`<span class="openBadge">OPEN / کھلا</span>`}<br><small>📍 ${esc(items[0]?.area||"Kohat")}, Kohat • ${items.length} ${ur?"مینو آئٹم":"menu items"} • 🛵 Rs 100</small></div>`+(items.length?`<div class="foodGrid">${items.map(foodCard).join("")}</div>`:`<p class="muted">${ur?"اس قسم میں کوئی آئٹم نہیں۔":"No items in this category."}</p>`)}).join("")}
- else{const items=all.filter(p=>inCat(p)&&(!q||_fq(p.name).includes(q)||_fq(p.category).includes(q)||_fq(p.desc).includes(q)));
+ else{const items=all.filter(p=>inCat(p)&&_foodMatch(p,q));
   /* real food first, then sample/testing food; shuffled within each so it feels random */
   const sh=a=>a.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
   const list=[...sh(items.filter(p=>!p.sample)),...sh(items.filter(p=>p.sample))];
@@ -333,6 +339,7 @@ window.openProfile=()=>{const b=JSON.parse(localStorage.getItem("khanBuyerSessio
  openSheet("👤 "+T[lang].profile,`
  ${b?`<div class="order"><b>${esc(b.name||"")}</b><br><span class="muted">${esc(b.phone||"")} • ${esc(b.email||"")}${b.address?"<br>"+esc(b.address):""}</span>${isOwnerSession(b)?`<div style="height:10px"></div><button class="btn" style="background:linear-gradient(135deg,#f7c948,#f0a202);color:#3a2700" onclick="location.href='admin.html'">${T[lang].adminDash}</button>`:""}<div class="actions"><button class="btn alt" onclick="buyerLogout()">${T[lang].logout}</button></div></div>`
  :`<button class="btn" onclick="openBuyerLogin()">🛍️ ${T[lang].buyerLogin}</button><div style="height:8px"></div>`}
+ <button class="btn" onclick="KhanChat.open()">💬 ${lang==="ur"?"چیٹ":"Chat"} <span id="kchatProfileBadge" style="display:none;background:#d92d20;color:#fff;border-radius:99px;padding:1px 8px;font-size:12px"></span></button><div style="height:8px"></div>
  <h3>📦 ${T[lang].currentOrders} (${cur.length})</h3>${orderGroup(cur,T[lang].noCurrent)}
  <h3>📅 ${T[lang].scheduledOrders} (${sch.length})</h3>${orderGroup(sch,T[lang].noScheduled)}
  <h3>🗂️ ${T[lang].pastOrders} (${past.length})</h3>${orderGroup(past,T[lang].noPast)}`)};
@@ -754,7 +761,7 @@ window.setStatus=(i,code)=>{setOrderStatus(orders[i],code);toast(code==="packed"
   live.forEach(lp=>{const m=mineLocal.find(x=>normName(x.name)===normName(lp.name)&&(normName(x.shop)===normName(lp.shop)||+x.price===+lp.price))||mineLocal.find(x=>normName(x.name)===normName(lp.name));
    if(m){lp.mine=true;lp._liveId=String(lp.id).slice(1);const _mp=prodPhotos(m);if(_mp.length>prodPhotos(lp).length){lp.photos=_mp;lp.photo=_mp[0]}if(_mp.some(x=>x.startsWith("data:")))lp._localPhoto=true}});
   const unmatchedMine=mineLocal.filter(m=>!live.some(lp=>normName(lp.name)===normName(m.name)));
-  products=[...unmatchedMine,...live,...DEMO];render();renderShop();
+  products=[...unmatchedMine,...live,...DEMO,...FOOD_DEMO];render();renderShop();if(document.getElementById("foodResults"))updateFoodResults();
   setTimeout(()=>{if(window.repairPhotos)repairPhotos(false)},600);
   }$("netState").textContent="Supabase ✅"}
  else $("netState").textContent="Demo mode (run SQL setup for live Supabase)"}catch(e){$("netState").textContent="Demo mode"}})();
@@ -811,5 +818,5 @@ $("installBtn").onclick=async()=>{
  openSheet("📲 "+T[lang].installHelp,`<ol class="installsteps"><li>${T[lang].installAndroid}</li><li>${T[lang].installHuawei}</li><li>${T[lang].installIphone}</li></ol><p class="muted">${T[lang].installAfter}</p>`)};
 updateInstallBar();
 applyLang();initLocation();commUpdate();rememberedLogin();handleRecovery();
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js?v=32").catch(()=>{});
-</script><script src="chat.js?v=v48"></script></body></html>
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js?v=49").catch(()=>{});
+</script><script src="chat.js?v=v49"></script></body></html>

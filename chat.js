@@ -28,7 +28,7 @@ function threads(){const map={};msgs.filter(visible).forEach(m=>{(map[m.thread_k
  return Object.entries(map).map(([k,a])=>({key:k,msgs:a,last:a[a.length-1]})).sort((x,y)=>String(y.last.created_at).localeCompare(String(x.last.created_at)))}
 function seenMap(){return J("khanChatSeen",{})}
 function unread(){const u=me(),s=seenMap();return msgs.filter(m=>visible(m)&&m.sender_email!==u.email&&String(m.created_at)>(s[m.thread_key]||"")).length}
-function badge(){const b=$("kchatBadge");if(!b)return;const n=unread();b.textContent=n;b.style.display=n?"flex":"none"}
+function badge(){const n=unread();["kchatBadge","kchatProfileBadge"].forEach(id=>{const b=$(id);if(b){b.textContent=n;b.style.display=n?"inline-flex":"none"}})}
 function title(t){const m=t.last,u=me();
  if(m.thread_type==="support")return u.role==="admin"?("🆘 Support — "+(m.buyer_name||m.buyer_email)):"🆘 KHAN Support / کسٹمر سروس";
  if(m.thread_type==="seller_support")return u.role==="admin"?("🏪 Seller Support — "+(m.shop_name||m.seller_email)):"🆘 KHAN Support";
@@ -105,16 +105,16 @@ function init(){
  .kchatThread{display:block;width:100%;text-align:left;padding:12px;margin:8px 0;border:1px solid #d7e3d7;border-radius:14px;background:#fff;font-size:15px}
  .kchatN{background:#d92d20;color:#fff;border-radius:99px;padding:1px 8px;font-size:12px}`;
  document.head.appendChild(st);
- const d=document.createElement("div");d.innerHTML=`
- <button id="kchatFab" aria-label="Chat" style="position:fixed;right:16px;bottom:86px;z-index:9998;width:58px;height:58px;border-radius:50%;border:0;background:#0b7a3e;color:#fff;font-size:26px;box-shadow:0 6px 20px rgba(0,0,0,.3)">💬
- <span id="kchatBadge" style="position:absolute;top:-4px;right:-4px;background:#d92d20;color:#fff;border-radius:99px;min-width:22px;height:22px;display:none;align-items:center;justify-content:center;font-size:12px;font-weight:900"></span></button>
+ const d=document.createElement("div");const showFab=!!window.__KHAN_SELLER||location.pathname.includes("admin");d.innerHTML=(showFab?`
+ <button id="kchatFab" aria-label="Chat" style="position:fixed;right:16px;bottom:86px;z-index:25;width:58px;height:58px;border-radius:50%;border:0;background:#0b7a3e;color:#fff;font-size:26px;box-shadow:0 6px 20px rgba(0,0,0,.3)">💬
+ <span id="kchatBadge" style="position:absolute;top:-4px;right:-4px;background:#d92d20;color:#fff;border-radius:99px;min-width:22px;height:22px;display:none;align-items:center;justify-content:center;font-size:12px;font-weight:900"></span></button>`:"")+`
  <div id="kchatPanel" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.45);align-items:flex-end;justify-content:center">
   <div style="background:#f7fbf7;width:100%;max-width:560px;max-height:92dvh;overflow:auto;border-radius:22px 22px 0 0;padding:16px">
    <div style="display:flex;justify-content:space-between;align-items:center"><h3 style="margin:0">💬 KHAN Chat</h3>
    <button id="kchatClose" style="border:0;background:#e5eee5;border-radius:99px;padding:8px 14px;font-weight:900">✕</button></div>
    <div id="kchatBody"></div></div></div>`;
  document.body.appendChild(d);
- $("kchatFab").onclick=()=>window.KhanChat.open();
+ if($("kchatFab"))$("kchatFab").onclick=()=>window.KhanChat.open();
  $("kchatClose").onclick=()=>{open=false;$("kchatPanel").style.display="none"};
  fetchMsgs();setInterval(()=>{if(!document.hidden)fetchMsgs()},5000)}
 if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init();
