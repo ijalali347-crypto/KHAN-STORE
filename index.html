@@ -171,7 +171,7 @@ body.seller .wrap{padding-bottom:28px}
 <button class="tile" onclick="cat='Clothes';render()"><i><img data-photo="kurta" alt="Clothes"></i><span data-i="cClothes">Clothes</span></button>
 <button class="tile" onclick="cat='Bags';render()"><i><img data-photo="handbag" alt="Bags"></i><span data-i="cBags">Bags</span></button>
 </div>
-<button class="ffBanner" onclick="openFastFood()"><span class="ffIc">🍔</span><span><b data-i="ffTitle">Fast Food &amp; Restaurants</b><small data-i="ffSub">Burgers, pizza, BBQ &amp; more — in Kohat</small></span><span class="ffBadge">OPEN • کھلا ✅</span></button>
+<button class="ffBanner" onclick="openFastFood()"><span class="ffIc">🍔</span><span><b data-i="ffTitle">Fast Food &amp; Restaurants</b></span></button>
 <div class="sect"><h3 data-i="bigstores">Big Stores</h3><span data-i="choosestore">Choose a store ›</span></div>
 <div class="stores" id="bigStores"></div>
 <div class="sect"><h3 id="feedTitle" data-i="foryou">For You — Random Picks</h3><button class="chip" onclick="shuffleFeed()">🔀 <span data-i="shuffle">Shuffle</span></button></div>
@@ -207,7 +207,7 @@ body.seller .wrap{padding-bottom:28px}
 <div class="panel"><h3 data-i="pastOrders">Past Orders</h3><div id="shopPast" class="muted"></div></div>
 
 </div></section>
-<p class="muted" style="text-align:center">KHAN Shopping Store KPK v47 • <span id="netState"></span></p>
+<p class="muted" style="text-align:center">KHAN Shopping Store KPK v48 • <span id="netState"></span></p>
 </div>
 
 <nav><button class="on" id="navHome">🏠<br><span data-i="home">Home</span></button><button id="navCats">▦<br><span data-i="categories">Categories</span></button><button id="navCart" aria-label="Cart">🛍️<span class="n" id="cartN">0</span><small data-i="cart">Cart</small></button><button id="navOrders">📦<br><span data-i="orders">Orders</span></button><button id="navProfile">👤<br><span data-i="profile">Profile</span></button></nav>
@@ -264,7 +264,8 @@ const FOOD_DEMO=[
 ["Chicken Pepperoni Pizza","Food • Pizza",1399,"pepperonipizza","SAMPLE • Pizza Point Kohat","KDA","Chicken pepperoni and extra mozzarella"],
 ["Chicken Shawarma","Food • Shawarma",350,"shawarma","SAMPLE • Pizza Point Kohat","KDA","Chicken, fries and garlic sauce in a warm wrap"],
 ["BBQ Chicken Tikka","Food • BBQ",799,"bbqtikka","SAMPLE • BBQ Darbar Kohat","Kohat Cantt","Char-grilled chicken tikka skewers with raita"],
-["Seekh Kebab Platter","Food • BBQ",999,"seekhkebab","SAMPLE • BBQ Darbar Kohat","Kohat Cantt","Seekh kebabs, naan, salad and chutney"]
+["Seekh Kebab Platter","Food • BBQ",999,"seekhkebab","SAMPLE • BBQ Darbar Kohat","Kohat Cantt","Seekh kebabs, naan, salad and chutney"],
+["Chicken Biryani","Food • Desi",350,"biryani","SAMPLE • BBQ Darbar Kohat","Kohat Cantt","Chicken biryani with raita and salad"]
 ].map((a,i)=>({id:"food-sample-"+i,name:a[0],category:a[1],price:a[2],photo:FP[a[3]]||"",photos:FP[a[3]]?[FP[a[3]]]:[],shop:a[4],area:a[5],desc:a[6],stock:99,city:"Kohat",storeSize:"small",shopType:"restaurant",sample:true,emoji:"🍔"}));
 function restaurantGroups(){const m={};products.filter(p=>!p.hidden&&isFood(p)).forEach(p=>{(m[p.shop]=m[p.shop]||[]).push(p)});return Object.entries(m).map(([shop,items])=>({shop,items,sample:items.some(x=>x.sample),area:items[0].area||shopAreaOf(items[0])||"Kohat",photo:(items.find(x=>x.photo)||{}).photo||""})).sort((a,b)=>(a.sample-b.sample)||a.shop.localeCompare(b.shop))}
 /* v47 food-first: photos first, no restaurant names until searched */
@@ -811,4 +812,4 @@ $("installBtn").onclick=async()=>{
 updateInstallBar();
 applyLang();initLocation();commUpdate();rememberedLogin();handleRecovery();
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js?v=32").catch(()=>{});
-</script><script src="chat.js?v=v47"></script></body></html>
+</script><script src="chat.js?v=v48"></script></body></html>
