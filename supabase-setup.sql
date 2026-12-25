@@ -256,3 +256,10 @@ create policy "khan messages insert" on public.khan_messages for insert to anon,
 alter table public.khan_products add column if not exists photo_urls jsonb not null default '[]'::jsonb;
 update public.khan_products set photo_urls=jsonb_build_array(photo_url)
  where photo_url is not null and photo_url<>'' and (photo_urls is null or photo_urls='[]'::jsonb);
+
+-- v46 restaurants
+-- KHAN Restaurants v46: run once in Supabase SQL Editor (Jalali Tech)
+alter table public.khan_products add column if not exists shop_type text not null default 'shop';
+alter table public.khan_products add column if not exists description text;
+alter table public.khan_profiles add column if not exists shop_type text;
+update public.khan_products set shop_type='restaurant' where category like 'Food%';
