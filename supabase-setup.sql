@@ -263,3 +263,7 @@ alter table public.khan_products add column if not exists shop_type text not nul
 alter table public.khan_products add column if not exists description text;
 alter table public.khan_profiles add column if not exists shop_type text;
 update public.khan_products set shop_type='restaurant' where category like 'Food%';
+
+-- Barcode: first seller saves, other sellers scan to auto-fill
+ alter table public.khan_products add column if not exists barcode text;
+create index if not exists khan_products_barcode_idx on public.khan_products(barcode);
