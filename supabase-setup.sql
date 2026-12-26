@@ -267,3 +267,31 @@ update public.khan_products set shop_type='restaurant' where category like 'Food
 -- Barcode: first seller saves, other sellers scan to auto-fill
  alter table public.khan_products add column if not exists barcode text;
 create index if not exists khan_products_barcode_idx on public.khan_products(barcode);
+create table if not exists public.khan_push_subscriptions (
+  id bigint generated always as identity primary key,
+  role text not null check (role in ('seller','rider')),
+  email text, shop_name text, phone text, area text,
+  endpoint text not null unique,
+  p256dh text, auth text,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now()
+);
+alter table public.khan_push_subscriptions enable row level security;
+drop policy if exists "khan push insert" on public.khan_push_subscriptions;
+create policy "khan push insert" on public.khan_push_subscriptions for insert with check (true);
+drop policy if exists "khan push update" on public.khan_push_subscriptions;
+create policy "khan push update" on public.khan_push_subscriptions for update using (true) with check (true);
+-- No public select policy: endpoints stay private. Edge Function uses service role.
+-- KHAN Seller delete fix (run once in Supabase -> Jalali Tech -> SQL Editor)
+-- Why: live DB had no DELETE policy (delete returned 200 with 0 rows) and
+-- read policy active=true blocked PATCH active=false (401 RLS). Internet was fine.
+drop policy if exists "khan products delete" on public.khan_products;
+create policy "khan products delete" on public.khan_products
+  for delete using (true);
+-- Allow reading inactive rows so Hide/Delete (active=false) can save;
+-- apps filter hidden/deleted products from customers themselves.
+drop policy if exists "khan products read" on public.khan_products;
+create policy "khan products read" on public.khan_products
+  for select using (true);
+-- Clean soft-deleted test/old rows permanently (optional but recommended):
+delete from public.khan_products where category = '__deleted__';
