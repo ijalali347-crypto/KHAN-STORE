@@ -24,16 +24,17 @@ button.red{background:#c0392b}button.grey{background:#eef3ee;color:#123}button.o
 .orderDetail{border-top:1px solid #dcebe1;padding:12px 2px}.orderDetail:last-child{padding-bottom:2px}
 .orderMeta{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.orderNums{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:14px;margin-top:8px}
 @media(max-width:430px){.metrics{grid-template-columns:1fr 1fr}.orderNums{grid-template-columns:1fr}}
+.mapBtn{display:inline-block;background:#0b7a3e;color:#fff;padding:9px 12px;border-radius:10px;text-decoration:none;font-weight:800;margin:5px 5px 0 0;font-size:14px}.mapBtn.blue{background:#1565c0}.mapBtn.orange2{background:#e67e22}.liveBox{border:2px solid #0b7a3e}.locLine{margin:7px 0;font-size:15px;line-height:1.45}
 .err{color:#c0392b;font-weight:700}.ok{color:#0b7a3e;font-weight:700}img.thumb{width:52px;height:52px;object-fit:cover;border-radius:10px}
 </style></head><body>
-<h1>👑 KHAN Admin</h1><p class="muted">Owner dashboard — مالک کا ڈیش بورڈ • v45</p>
+<h1>👑 KHAN Admin</h1><p class="muted">Owner dashboard — مالک کا ڈیش بورڈ • v46</p>
 <div id="app"></div>
 <script>
 const SUPABASE_URL="https://khzqerdrhzdrkhdxfaxn.supabase.co",SUPABASE_KEY="sb_publishable_0LIpUqxt0wjVxlmjOswCkQ_EHk3ZmDq";
 /* ADMIN ALLOWLIST: only these owner email(s) can open this dashboard. */
 const ADMIN_EMAILS=["ijalali347@gmail.com"];
 let auth=JSON.parse(localStorage.getItem("khanAdminAuth")||"null");
-let D={orders:[],products:[],profiles:[],shops:[],riders:[]},tab="dash",msg="";
+let D={orders:[],products:[],profiles:[],shops:[],riders:[]},tab="dash",msg="",lastLoad=null;
 const expandedShops=new Set();
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const rs=n=>"Rs "+Math.round(+n||0).toLocaleString();
@@ -61,12 +62,86 @@ window.logout=()=>{auth=null;localStorage.removeItem("khanAdminAuth");msg="لا�
 async function load(silent){if(!silent){msg="Loading…";render()}
  const get=async t=>{try{return await api(`/rest/v1/${t}?select=*&order=created_at.desc&limit=500`)}catch{return[]}};
  [D.orders,D.products,D.profiles,D.shops,D.riders]=await Promise.all([get("khan_orders"),get("khan_products"),get("khan_profiles"),get("khan_shops"),get("khan_riders")]);
- msg="";render()}
+ lastLoad=new Date();msg="";render()}
 const live=o=>!["cancelled","refunded"].includes(o.status);
 const completed=o=>o.status==="delivered"||o.status==="completed"||o.rider_status==="delivered"||o.rider_status==="completed";
 const orderStage=o=>o.status==="cancelled"?"❌ Cancelled":completed(o)?"✅ Completed":o.rider_status==="picked"||o.status==="dispatched"?"🛵 On the way":o.rider_status==="accepted"?"🛵 Rider accepted":o.status==="packed"?"📦 Packed":"🧾 Order received";
 const sub=o=>+o.subtotal||((+o.total||0)-(+o.delivery_fee||100));
 const fee=o=>+o.app_fee||Math.round(sub(o)*0.05);
+
+/* v46: live order tracking — rider GPS, buyer location, shop ordered from.
+   People lists derived from real products/orders because khan_profiles /
+   khan_riders are own-row-only in RLS and khan_shops is never filled by apps. */
+const mapsQ=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
+const mapsDir=q=>"https://www.google.com/maps/dir/?api=1&destination="+encodeURIComponent(q);
+function buyerPin(o){
+ if(o.customer_lat!=null&&o.customer_lng!=null)return[+o.customer_lat,+o.customer_lng];
+ if(o.buyer_lat!=null&&o.buyer_lng!=null)return[+o.buyer_lat,+o.buyer_lng];
+ const m=String(o.address||"").match(/📍\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
+ return m?[+m[1],+m[2]]:null}
+function shopsOf(o){const m=new Map();
+ (o.items||[]).forEach(i=>{if(i.shop&&!m.has(i.shop))m.set(i.shop,{name:i.shop,area:i.area||"",city:i.city||""})});
+ if(o.pickup_shop&&!m.has(o.pickup_shop))m.set(o.pickup_shop,{name:o.pickup_shop,area:o.pickup_area||"",city:o.city||""});
+ return[...m.values()]}
+function ago(t){if(!t)return"";const sec=Math.max(0,Math.round((Date.now()-new Date(t))/1000));
+ if(sec<60)return sec+" sec ago";const min=Math.round(sec/60);return min<60?min+" min ago":Math.round(min/60)+" hr ago"}
+const stageRank=o=>o.rider_status==="picked"||o.status==="dispatched"?0:o.rider_status==="accepted"?1:o.status==="packed"?2:3;
+const activeOrders=()=>D.orders.filter(o=>live(o)&&!completed(o)).sort((a,b)=>stageRank(a)-stageRank(b)||String(b.created_at).localeCompare(String(a.created_at)));
+function liveCard(o){
+ const shops=shopsOf(o),pin=buyerPin(o);
+ const buyerAddr=String(o.address||"").replace(/📍\s*-?\d+\.\d+\s*,\s*-?\d+\.\d+/,"").trim();
+ const buyerQ=pin?pin[0]+","+pin[1]:[buyerAddr,o.city,"Pakistan"].filter(Boolean).join(", ");
+ const riderLive=["accepted","picked"].includes(o.rider_status)&&o.rider_lat!=null&&o.rider_lng!=null;
+ const stale=riderLive&&o.rider_loc_at&&(Date.now()-new Date(o.rider_loc_at)>180000);
+ const riderHtml=o.rider_name||o.rider_phone
+  ?`<div class="locLine">🛵 <b>Rider:</b> ${esc(o.rider_name||"Rider")}${o.rider_phone?` • <a href="tel:${esc(o.rider_phone)}">📞 ${esc(o.rider_phone)}</a>`:""}<br>
+    ${riderLive?`<a class="mapBtn blue" target="_blank" rel="noopener" href="${mapsQ(o.rider_lat+","+o.rider_lng)}">📍 Rider LIVE location — رائیڈر ابھی یہاں ہے</a>
+    <span class="muted">Updated ${new Date(o.rider_loc_at).toLocaleTimeString()} (${ago(o.rider_loc_at)})${stale?" ⚠️ old — rider app may be closed":""}</span>`
+    :`<span class="muted">📍 Rider live location ابھی نہیں آئی — rider Accept کرے اور location Allow کرے تو یہاں نظر آئے گی۔</span>`}</div>`
+  :`<div class="locLine">🛵 <b>Rider:</b> <span class="muted">ابھی کوئی rider نہیں — shop Packed کرے تو rider کو order جائے گا، Accept کے بعد اس کی live location یہاں آئے گی۔</span></div>`;
+ return `<section class="shopCard liveBox">
+  <div class="shopHead"><div><h4>${esc(o.order_code||("#"+o.id))}</h4>
+  <span class="muted">📅 ${fmtDate(o.created_at)}${o.delivery_date?" • Delivery: "+esc(o.delivery_date):""}</span></div>
+  <span class="badge">${orderStage(o)}</span></div>
+  <div style="margin:8px 0">${(o.items||[]).map(i=>`${esc(i.name)} ×${+i.qty||1} — ${rs((+i.price||0)*(+i.qty||1))}`).join("<br>")||'<span class="muted">Items not saved</span>'}
+  <br><b>Total ${rs(o.total)}</b> <span class="badge">${o.payment_status==="paid_online"?"💳 Paid online":"💵 COD"}</span>
+  <span class="muted">Commission ${completed(o)?"earned":"pending"} ${rs(fee(o))}</span></div>
+  <div class="locLine">🏪 <b>Shop ordered from — آرڈر اس دکان سے:</b> ${shops.length?shops.map(x=>`<b>${esc(x.name)}</b>${x.area||x.city?` <span class="muted">(${esc([x.area,x.city].filter(Boolean).join(", "))})</span>`:""} <a class="mapBtn orange2" target="_blank" rel="noopener" href="${mapsQ([x.name,x.area,x.city,"Pakistan"].filter(Boolean).join(", "))}">🗺️ Shop location</a>`).join("<br>"):'<span class="muted">Shop name not saved on this order</span>'}</div>
+  <div class="locLine">🛒 <b>Buyer — گاہک:</b> ${esc(o.customer_name||"Customer")}${o.phone?` • <a href="tel:${esc(o.phone)}">📞 ${esc(o.phone)}</a>`:""}<br>
+   📍 <b>Buyer location:</b> ${esc(buyerAddr||"Address not saved")}${o.city?", "+esc(o.city):""}${pin?' <span class="badge">Exact GPS pin ✅</span>':' <span class="muted">(address only — buyer نے exact pin نہیں دیا)</span>'}<br>
+   <a class="mapBtn" target="_blank" rel="noopener" href="${mapsQ(buyerQ)}">🗺️ Buyer location in Maps</a>
+   <a class="mapBtn blue" target="_blank" rel="noopener" href="${mapsDir(buyerQ)}">🧭 Directions to buyer</a></div>
+  ${riderHtml}
+  ${live(o)?`<div style="margin-top:8px"><button class="red" onclick="cancelOrder(${o.id})">Cancel order</button></div>`:""}
+ </section>`}
+function liveSection(){const a=activeOrders();
+ return `<div class="card"><h3>📍 Live Orders — لائیو آرڈر (${a.length} active)</h3>
+ <p class="muted">Rider live location, buyer location اور shop — ہر active order کے ساتھ۔ ${lastLoad?"Updated "+lastLoad.toLocaleTimeString()+" • ":""}خود refresh ہوتا ہے ہر 5 سیکنڈ۔</p>
+ <button onclick="load()">🔄 Refresh now</button>
+ ${a.length?a.map(liveCard).join(""):'<p class="muted">ابھی کوئی active order نہیں۔ نیا order آئے تو یہاں rider + buyer + shop location کے ساتھ نظر آئے گا۔</p>'}</div>`}
+function peopleData(){
+ const sellers=new Map(),buyers=new Map(),riders=new Map();
+ D.profiles.filter(p=>p.role==="shop_owner").forEach(p=>{const n=p.shop_name||p.name;if(n)sellers.set(n.toLowerCase(),{name:n,phone:p.phone||"",products:0,city:"",orders:0})});
+ D.shops.forEach(x=>{if(x.name&&!sellers.has(x.name.toLowerCase()))sellers.set(x.name.toLowerCase(),{name:x.name,phone:"",products:0,city:x.area||x.city||"",orders:0})});
+ D.products.forEach(p=>{if(!p.shop_name||p.category==="__deleted__")return;const k=p.shop_name.toLowerCase();
+  const e=sellers.get(k)||{name:p.shop_name,phone:"",products:0,city:p.city||"",orders:0};
+  e.products++;if(!e.city)e.city=p.city||"";sellers.set(k,e)});
+ D.profiles.filter(p=>p.role==="buyer").forEach(p=>{const k=p.phone||p.name;if(k)buyers.set(k,{name:p.name||"Buyer",phone:p.phone||"",orders:0,address:"",city:""})});
+ D.orders.forEach(o=>{
+  shopsOf(o).forEach(x=>{const e=sellers.get(x.name.toLowerCase());if(e)e.orders++});
+  const k=o.phone||o.customer_name;
+  if(k){const e=buyers.get(k)||{name:o.customer_name||"Buyer",phone:o.phone||"",orders:0,address:"",city:""};
+   e.orders++;if(!e._seen){e.name=o.customer_name||e.name;e.address=o.address||e.address;e.city=o.city||e.city;e._seen=1}buyers.set(k,e)}
+  if(o.rider_phone||o.rider_name){const rk=o.rider_phone||o.rider_name;
+   const e=riders.get(rk)||{name:o.rider_name||"Rider",phone:o.rider_phone||"",area:"",online:null,orders:0,lastOrder:""};
+   e.orders++;e.lastOrder=o.order_code||e.lastOrder;riders.set(rk,e)}});
+ D.riders.forEach(p=>{const k=p.phone||p.name;if(!k)return;
+  const e=riders.get(k)||{name:p.name||"Rider",phone:p.phone||"",area:"",online:null,orders:0,lastOrder:""};
+  e.name=p.name||e.name;e.area=p.area||e.area;e.online=!!p.online;riders.set(k,e)});
+ return{sellers:[...sellers.values()].sort((a,b)=>b.products-a.products),
+        buyers:[...buyers.values()].sort((a,b)=>b.orders-a.orders),
+        riders:[...riders.values()].sort((a,b)=>b.orders-a.orders)}}
+
 function shopStats(){const m={};
  D.orders.forEach(o=>{const allItems=o.items||[],orderItemsTotal=allItems.reduce((a,i)=>a+(+i.price||0)*(+i.qty||1),0)||sub(o);
   const byShop={};allItems.forEach(i=>{const s=i.shop||o.pickup_shop||"Unknown shop";byShop[s]=byShop[s]||[];byShop[s].push(i)});
@@ -97,14 +172,14 @@ const fmtDate=v=>{if(!v)return"Date not saved";const d=new Date(v);return isNaN(
 const shopKey=s=>encodeURIComponent(s).replace(/'/g,"%27");
 function vDash(){const o=D.orders.filter(live),done=o.filter(completed),pend=o.filter(x=>!completed(x)),sales=done.reduce((a,x)=>a+sub(x),0),pendSales=pend.reduce((a,x)=>a+sub(x),0),comm=done.reduce((a,x)=>a+fee(x),0),pendComm=pend.reduce((a,x)=>a+fee(x),0),del=done.reduce((a,x)=>a+(+x.delivery_fee||100),0);
  const paid=o.filter(x=>x.payment_status==="paid_online").length;
- $("body").innerHTML=`<div class="grid">
+ $("body").innerHTML=liveSection()+`<div class="grid">
  <div class="stat"><b>${rs(sales)}</b>Completed sales (all shops)<br><span class="muted">Pending sales ${rs(pendSales)}</span></div>
  <div class="stat clickable" role="button" tabindex="0" onclick="openCommission()" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openCommission()}"><b>${rs(comm)}</b>Your commission earned 5%<br><span class="muted">Only after delivery • Rs 50 per Rs 1,000<br>Pending commission ${rs(pendComm)}</span><div class="tapHint">👆 Tap — ہر دکان کی تفصیل دیکھیں ›</div></div>
  <div class="stat"><b>${rs(del)}</b>Delivery fees completed (Rs 100/order)</div>
  <div class="stat"><b>${D.orders.length}</b>Orders (${o.length} active)</div>
- <div class="stat"><b>${D.profiles.filter(p=>p.role==="shop_owner").length}</b>Sellers</div>
- <div class="stat"><b>${D.profiles.filter(p=>p.role==="buyer").length}</b>Buyers</div>
- <div class="stat"><b>${D.riders.length}</b>Riders</div>
+ <div class="stat"><b>${peopleData().sellers.length}</b>Sellers / Shops</div>
+ <div class="stat"><b>${peopleData().buyers.length}</b>Buyers</div>
+ <div class="stat"><b>${peopleData().riders.length}</b>Riders</div>
  <div class="stat"><b>${paid}</b>Paid online orders</div></div>
  <div class="card"><button onclick="load()">🔄 Refresh data</button></div>`}
 function vShops(){const s=shopStats();
@@ -145,17 +220,19 @@ function vShops(){const s=shopStats();
   ${open?`<div style="margin-top:8px">${orderHtml(x)||'<p class="muted">No orders.</p>'}</div>`:""}
  </section>`}).join(""):'<p class="muted">No orders yet.</p>'}</div>
  <div class="card"><h3>Registered shops</h3>${D.shops.map(x=>`<div class="row"><span>${esc(x.name)}</span><span class="badge">${esc(x.area||x.city||"")}</span></div>`).join("")||'<p class="muted">None in khan_shops table yet.</p>'}</div>`}
-function vPeople(){const g=r=>D.profiles.filter(p=>p.role===r);
- const list=(t,arr,f)=>`<div class="card"><h3>${t} (${arr.length})</h3>${arr.map(f).join("")||'<p class="muted">None yet.</p>'}</div>`;
- $("body").innerHTML=list("🏪 Sellers",g("shop_owner"),p=>`<div class="row"><span><b>${esc(p.shop_name||p.name||"Seller")}</b><br><span class="muted">${esc(p.phone||"")}</span></span><span class="badge">${esc(p.store_size||"")}</span></div>`)
- +list("🛒 Buyers",g("buyer"),p=>`<div class="row"><span><b>${esc(p.name||"Buyer")}</b><br><span class="muted">${esc(p.phone||"")}</span></span></div>`)
- +list("🛵 Riders",D.riders,p=>`<div class="row"><span><b>${esc(p.name||"Rider")}</b><br><span class="muted">${esc(p.phone||"")} • ${esc(p.area||"")}</span></span><span class="badge">${p.online?"Online":"Offline"}</span></div>`)}
-function vOrders(){$("body").innerHTML=`<div class="card"><h3>📦 All orders</h3>${D.orders.map(o=>`<div class="row"><div>
- <b>${esc(o.order_code||o.id)}</b> <span class="badge">${orderStage(o)}</span> <span class="badge">${o.payment_status==="paid_online"?"💳 Paid online — rider collects NO cash":"💵 COD — rider collects cash"}</span><br>
- <span class="muted">${esc(o.customer_name)} • ${esc(o.phone)} • ${esc(o.address)}</span><br>
- ${(o.items||[]).map(i=>esc(i.name)+" ×"+(i.qty||1)+" ("+esc(i.shop||"")+")").join(", ")}<br>
- Total ${rs(o.total)} • Sales ${rs(sub(o))} • <span class="ok">${completed(o)?"Commission earned":"Pending commission"} ${rs(fee(o))}</span> • Delivery ${rs(o.delivery_fee||100)}${o.rider_name?" • Rider: "+esc(o.rider_name):""}${["accepted","picked"].includes(o.rider_status)&&o.rider_lat!=null?` • <a target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=${+o.rider_lat},${+o.rider_lng}">📍 Rider live location${o.rider_loc_at?" ("+new Date(o.rider_loc_at).toLocaleTimeString()+")":""}</a>`:""}</div>
- <div>${live(o)?`<button class="red" onclick="cancelOrder(${o.id})">Cancel</button>`:""}</div></div>`).join("")||'<p class="muted">No orders yet.</p>'}</div>`}
+function vPeople(){const P=peopleData();
+ const list=(t,arr,f,empty)=>`<div class="card"><h3>${t} (${arr.length})</h3>${arr.map(f).join("")||`<p class="muted">${empty}</p>`}</div>`;
+ $("body").innerHTML=`<p class="muted">یہ فہرست اصل products اور orders سے بنتی ہے — اس لیے اب 0 نہیں دکھے گی۔</p>`
+ +list("🏪 Sellers / Shops",P.sellers,p=>`<div class="row"><span><b>${esc(p.name)}</b><br><span class="muted">${p.phone?esc(p.phone)+" • ":""}${p.products} products • ${p.orders} orders${p.city?" • "+esc(p.city):""}</span></span><a class="mapBtn orange2" target="_blank" rel="noopener" href="${mapsQ([p.name,p.city,"Pakistan"].filter(Boolean).join(", "))}">🗺️ Location</a></div>`,"None yet — seller product publish کرے تو یہاں آئے گا۔")
+ +list("🛒 Buyers",P.buyers,p=>`<div class="row"><span><b>${esc(p.name)}</b><br><span class="muted">${p.phone?`<a href="tel:${esc(p.phone)}">📞 ${esc(p.phone)}</a> • `:""}${p.orders} orders${p.address?"<br>📍 "+esc(String(p.address).replace(/📍\s*-?\d+\.\d+\s*,\s*-?\d+\.\d+/,"").trim())+(p.city?", "+esc(p.city):""):""}</span></span>${p.address?`<a class="mapBtn" target="_blank" rel="noopener" href="${mapsQ(buyerPin({address:p.address})?buyerPin({address:p.address}).join(","):[p.address,p.city,"Pakistan"].filter(Boolean).join(", "))}">🗺️ Location</a>`:""}</div>`,"None yet — buyer order کرے تو یہاں آئے گا۔")
+ +list("🛵 Riders",P.riders,p=>`<div class="row"><span><b>${esc(p.name)}</b><br><span class="muted">${p.phone?`<a href="tel:${esc(p.phone)}">📞 ${esc(p.phone)}</a> • `:""}${p.orders} orders${p.area?" • "+esc(p.area):""}${p.lastOrder?" • Last: "+esc(p.lastOrder):""}</span></span>${p.online==null?'<span class="badge">From orders</span>':`<span class="badge">${p.online?"Online":"Offline"}</span>`}</div>`,"None yet — rider پہلا order Accept کرے تو یہاں آئے گا، اور اس کی live location Live Orders میں نظر آئے گی۔")}
+function vOrders(){const past=D.orders.filter(o=>!live(o)||completed(o));
+ $("body").innerHTML=liveSection()
+ +`<div class="card"><h3>📦 Past orders (${past.length})</h3>${past.map(o=>`<div class="row"><div>
+ <b>${esc(o.order_code||o.id)}</b> <span class="badge">${orderStage(o)}</span><br>
+ <span class="muted">🏪 ${esc(shopsOf(o).map(x=>x.name).join(", ")||"Shop not saved")} → 🛒 ${esc(o.customer_name||"")} • ${esc(o.phone||"")} • 📍 ${esc(String(o.address||"").replace(/📍\s*-?\d+\.\d+\s*,\s*-?\d+\.\d+/,"").trim())}${o.city?", "+esc(o.city):""}</span><br>
+ ${(o.items||[]).map(i=>esc(i.name)+" ×"+(i.qty||1)).join(", ")}<br>
+ Total ${rs(o.total)} • <span class="ok">${completed(o)?"Commission earned":"Pending commission"} ${rs(fee(o))}</span>${o.rider_name?" • Rider: "+esc(o.rider_name):""}</div></div>`).join("")||'<p class="muted">No past orders yet.</p>'}</div>`}
 window.cancelOrder=async id=>{if(!confirm("Cancel this order?"))return;try{await api(`/rest/v1/khan_orders?id=eq.${id}`,{method:"PATCH",headers:{Prefer:"return=representation"},body:JSON.stringify({status:"cancelled",cancel_reason:"Cancelled by admin"})});msg="Order cancelled ✅";await load()}catch(e){msg=PERM_MSG;render()}};
 
 function vRestaurants(){const food=D.products.filter(p=>p.shop_type==="restaurant"||String(p.category||"").startsWith("Food"));const m={};food.forEach(p=>{(m[p.shop_name||"Restaurant"]=m[p.shop_name||"Restaurant"]||[]).push(p)});
@@ -190,7 +267,7 @@ function vPay(){const s=JSON.parse(localStorage.getItem("khanPaySettings")||"{}"
 window.savePay=()=>{localStorage.setItem("khanPaySettings",JSON.stringify({jazzcash:$("jc").value.trim(),easypaisa:$("ep").value.trim()}));msg="Payment numbers saved on this phone ✅";render()};
 if(auth&&!ADMIN_EMAILS.map(e=>e.toLowerCase()).includes(String(auth.email||"").toLowerCase())){auth=null;localStorage.removeItem("khanAdminAuth");msg="⛔ Blocked: this account is not the owner. Only the owner can open KHAN Admin. — یہ اکاؤنٹ مالک کا نہیں ہے، Admin نہیں کھلے گا۔"}
 
-if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js?v=54").catch(()=>{});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js?v=60").catch(()=>{});
 // Persistent login: silently refresh the saved session so reopening the icon stays logged in.
 async function refreshAuth(){if(!auth||!auth.refresh_token)return;try{const r=await fetch(SUPABASE_URL+"/auth/v1/token?grant_type=refresh_token",{method:"POST",headers:{apikey:SUPABASE_KEY,"Content-Type":"application/json"},body:JSON.stringify({refresh_token:auth.refresh_token})});if(!r.ok)return;const j=await r.json();if(j.access_token){auth={access_token:j.access_token,refresh_token:j.refresh_token||auth.refresh_token,email:j.user?.email||auth.email};localStorage.setItem("khanAdminAuth",JSON.stringify(auth))}}catch(e){}}
 render();if(auth){refreshAuth().then(()=>load())}setInterval(()=>{if(auth&&!document.hidden&&tab!=="pay")load(true)},5000);document.addEventListener("visibilitychange",()=>{if(auth&&!document.hidden&&tab!=="pay")load(true)});
