@@ -1,1 +1,33 @@
-{"background_color": "#e9f5ec", "description": "KHAN Shopping Store owner dashboard — only for the owner.", "dir": "ltr", "display": "standalone", "icons": [{"purpose": "any", "sizes": "192x192", "src": "https://khzqerdrhzdrkhdxfaxn.supabase.co/storage/v1/object/public/khan-products/admin-icons/admin-icon-192.png", "type": "image/png"}, {"purpose": "any", "sizes": "512x512", "src": "https://khzqerdrhzdrkhdxfaxn.supabase.co/storage/v1/object/public/khan-products/admin-icons/admin-icon-512.png", "type": "image/png"}, {"purpose": "maskable", "sizes": "512x512", "src": "https://khzqerdrhzdrkhdxfaxn.supabase.co/storage/v1/object/public/khan-products/admin-icons/admin-icon-maskable-512.png", "type": "image/png"}, {"purpose": "any", "sizes": "any", "src": "admin-icon.svg", "type": "image/svg+xml"}], "id": "./admin.html", "lang": "ur", "name": "KHAN Admin", "scope": "./", "short_name": "KHAN Admin", "start_url": "./admin.html", "theme_color": "#0b7a3e"}
+{
+ "background_color": "#e9f5ec",
+ "description": "KHAN Shopping Store owner dashboard — only for the owner.",
+ "dir": "ltr",
+ "display": "standalone",
+ "icons": [
+  {
+   "src": "https://khzqerdrhzdrkhdxfaxn.supabase.co/storage/v1/object/public/khan-products/khan-icons-v2/admin-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "https://khzqerdrhzdrkhdxfaxn.supabase.co/storage/v1/object/public/khan-products/khan-icons-v2/admin-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "https://khzqerdrhzdrkhdxfaxn.supabase.co/storage/v1/object/public/khan-products/khan-icons-v2/admin-maskable-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "id": "./admin.html",
+ "lang": "ur",
+ "name": "KHAN Admin",
+ "scope": "./",
+ "short_name": "KHAN Admin",
+ "start_url": "./admin.html",
+ "theme_color": "#0b7a3e"
+}
