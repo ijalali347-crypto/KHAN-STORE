@@ -10,7 +10,7 @@ header img{width:48px;height:48px;border-radius:12px;object-fit:cover;border:2px
 .brandName{display:flex;align-items:center;gap:5px}.verifiedBadge{display:inline-flex;flex:0 0 auto;line-height:0;filter:drop-shadow(0 1px 2px rgba(29,155,240,.35))}
 #adminBtn{display:none;background:linear-gradient(135deg,#f7c948,#f0a202);color:#3a2700;border:2px solid #fff3c4;font-weight:900;box-shadow:0 2px 10px rgba(240,162,2,.45);white-space:nowrap}
 #adminBtn.show{display:inline-flex;align-items:center}
-.wrap{max-width:980px;margin:auto;padding:6px 14px 110px}/* v57 top location/cart/search */.topBar{direction:ltr;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 10px}#locBtn{display:flex;align-items:center;gap:7px;border:0;background:transparent;padding:4px 2px;cursor:pointer;text-align:left;color:#075c31;min-width:0}#locBtn .pin{font-size:24px}#locBtn small{display:block;font-size:11px;color:#5b7a67;font-weight:700}#locBtn b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw}#topCart{position:relative;flex:0 0 auto;width:48px;height:48px;border-radius:50%;border:1px solid #dcecdf;background:#fff;font-size:24px;cursor:pointer;box-shadow:0 3px 10px rgba(0,60,30,.10)}#topCartN{position:absolute;top:-4px;right:-4px;background:#e5484d;color:#fff;border-radius:50%;min-width:21px;height:21px;font-size:11px;font-weight:900;display:grid;place-items:center;padding:0 4px}#topSearchRow{margin:0 0 4px}#topSearchRow #search{width:100%}body.seller .topBar,body.seller #topSearchRow{display:none!important}
+.wrap{max-width:980px;margin:auto;padding:6px 14px 110px}/* v58 top location/cart/search */.topBar{direction:ltr;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 10px}#locBtn{display:flex;align-items:center;gap:7px;border:0;background:transparent;padding:4px 2px;cursor:pointer;text-align:left;color:#075c31;min-width:0}#locBtn .pin{font-size:24px}#locBtn small{display:block;font-size:11px;color:#5b7a67;font-weight:700}#locBtn b{display:block;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw}#topCart{position:relative;flex:0 0 auto;width:48px;height:48px;border-radius:50%;border:1px solid #dcecdf;background:#fff;font-size:24px;cursor:pointer;box-shadow:0 3px 10px rgba(0,60,30,.10)}#topCartN{position:absolute;top:-4px;right:-4px;background:#e5484d;color:#fff;border-radius:50%;min-width:21px;height:21px;font-size:11px;font-weight:900;display:grid;place-items:center;padding:0 4px}#topSearchRow{margin:0 0 4px}#topSearchRow #search{width:100%}body.seller .topBar,body.seller #topSearchRow{display:none!important}
 .greet{font-size:13px;color:#3d6b50;margin:8px 2px 2px}.find{font-size:20px;font-weight:900;margin:0 2px 12px}
 .hero{background:linear-gradient(120deg,#f7e3da,#f3d9d2 55%,#e8f0e2);color:#075c31;border-radius:22px;padding:20px 18px;margin:12px 0;position:relative;overflow:hidden}
 .hero .heroimg{position:absolute;right:12px;bottom:12px;width:104px;height:92px;object-fit:cover;border-radius:16px;box-shadow:0 6px 18px rgba(0,60,30,.18)}
@@ -173,7 +173,7 @@ body.seller .wrap{padding-bottom:28px}
 <div class="topBar"><button id="locBtn" onclick="chooseLocation()" aria-label="Your location, tap to edit"><span class="pin">📍</span><span><small id="locSmall">Your location</small><b id="locText">Kohat</b></span><span aria-hidden="true">⌄</span></button><button id="topCart" onclick="showCart()" aria-label="Cart">🛒<span id="topCartN">0</span></button></div>
 <div class="row" id="topSearchRow"><input id="search" placeholder="Search shoes, lipstick…"></div><div id="searchSuggest" role="listbox"></div>
 <p class="greet" data-i="greet">Assalam-o-Alaikum 👋</p><p class="find" data-i="find">Find your favourites today!</p>
-<div class="hero"><h2 data-i="hero">Shop your favourites</h2><p data-i="hero2">Shoes, cosmetics, clothes & more.</p><span class="from" data-i="from499">FROM Rs. 499</span><img class="heroimg" id="heroImg" alt="Lipstick"></div>
+<div class="hero"><h2 data-i="hero">Shop your favourites</h2><p data-i="hero2">Shoes, cosmetics, clothes & more.</p><span class="from" data-i="from499">FROM Rs. 499</span><span class="heroimg" style="font-size:64px">🛍️</span></div>
 <div id="installBar"><span class="ic">📲</span><div style="flex:1;min-width:0"><b data-i="installTitle">Install KHAN App</b><small data-i="installText">Add to your home screen — open like a real app, no password again.</small></div><button id="installBtn" data-i="installBtn">Install</button></div>
 <div class="seg" id="modeSeg"><button id="modeCust" class="on">🛍️ <span data-i="customer">Customer</span></button><button id="modeShop">🏪 <span data-i="shopowner">Shop Owner</span></button></div>
 
@@ -181,17 +181,16 @@ body.seller .wrap{padding-bottom:28px}
 <div class="row" style="display:none"><select id="city" aria-label="Your city / آپ کا شہر" style="flex:0 0 42%"><option value="Kohat">📍 Kohat — کوہاٹ ✅</option><option value="Mardan">Mardan — Coming Soon</option><option value="Swabi">Swabi — Coming Soon</option><option value="Charsadda">Charsadda — Coming Soon</option><option value="Nowshera">Nowshera — Coming Soon</option><option value="Abbottabad">Abbottabad — Coming Soon</option><option value="Swat">Swat — Coming Soon</option><option value="Peshawar">Peshawar — Coming Soon</option><option value="Islamabad">Islamabad — Coming Soon</option><option value="Karachi">Karachi — Coming Soon</option><option value="Lahore">Lahore — Coming Soon</option></select></div><div id="locBanner" class="ok" style="display:none"></div>
 <div class="chips" id="cats"></div><div class="sect"><h3 data-i="shopcat">Shop by Category</h3><span data-i="seeall">See All ›</span></div>
 <div class="tiles">
-<button class="tile" onclick="cat='Shoes';render()"><i><img data-photo="shoes" alt="Shoes"></i><span data-i="cShoes">Shoes</span></button>
-<button class="tile" onclick="cat='Cosmetics';render()"><i><img data-photo="lipstick" alt="Makeup"></i><span data-i="cCosmetics">Makeup</span></button>
-<button class="tile" onclick="cat='Clothes';render()"><i><img data-photo="kurta" alt="Clothes"></i><span data-i="cClothes">Clothes</span></button>
-<button class="tile" onclick="cat='Bags';render()"><i><img data-photo="handbag" alt="Bags"></i><span data-i="cBags">Bags</span></button>
+<button class="tile" onclick="cat='Shoes';render()"><i style="font-size:34px">👟</i><span data-i="cShoes">Shoes</span></button>
+<button class="tile" onclick="cat='Cosmetics';render()"><i style="font-size:34px">💄</i><span data-i="cCosmetics">Makeup</span></button>
+<button class="tile" onclick="cat='Clothes';render()"><i style="font-size:34px">👕</i><span data-i="cClothes">Clothes</span></button>
+<button class="tile" onclick="cat='Bags';render()"><i style="font-size:34px">👜</i><span data-i="cBags">Bags</span></button>
 </div>
 <button class="ffBanner" onclick="openFastFood()"><span class="ffIc">🍔</span><span><b data-i="ffTitle">Fast Food &amp; Restaurants</b></span></button>
 <div class="sect"><h3 data-i="bigstores">Big Stores</h3><span data-i="choosestore">Choose a store ›</span></div>
 <div class="stores" id="bigStores"></div>
 <div class="sect"><h3 id="feedTitle" data-i="foryou">For You — Random Picks</h3><button class="chip" onclick="shuffleFeed()">🔀 <span data-i="shuffle">Shuffle</span></button></div>
 <div class="grid" id="grid"></div>
-<div class="arrivals"><img data-photo="shoes" alt="Shoes" style="width:72px;height:62px;object-fit:cover;border-radius:14px"><div><b data-i="arrivals">New Arrivals</b><p data-i="arrivals2">Latest shoes & beauty just landed!</p></div><span class="cod">🚚<br>COD</span></div>
 </section>
 
 <section id="shopView" class="hidden">
@@ -222,7 +221,7 @@ body.seller .wrap{padding-bottom:28px}
 <div class="panel"><h3 data-i="pastOrders">Past Orders</h3><div id="shopPast" class="muted"></div></div>
 
 </div></section>
-<p class="muted" style="text-align:center">KHAN Shopping Store KPK v57 • <span id="netState"></span></p>
+<p class="muted" style="text-align:center">KHAN Shopping Store KPK v58 • <span id="netState"></span></p>
 </div>
 
 <nav><button class="on" id="navHome">🏠<br><span data-i="home">Home</span></button><button id="navCats">▦<br><span data-i="categories">Categories</span></button><button id="navCart" aria-label="Cart">🛍️<span class="n" id="cartN">0</span><small data-i="cart">Cart</small></button><button id="navOrders">📦<br><span data-i="orders">Orders</span></button><button id="navProfile">👤<br><span data-i="profile">Profile</span></button></nav>
@@ -255,36 +254,14 @@ ur:{greet:"السلام علیکم 👋",find:"آج اپنی پسند تلاش �
 let lang=localStorage.getItem("khanLang")||"en", cat="All";
 const CATS=["Shoes","Cosmetics","Clothes","Bags","Watches","Electronics","Sports","Home","Grocery","Kids","Other"];
 const PH=window.KHAN_PHOTOS||{};
-const DEMO=[
-["Men Running Shoes","Shoes",3499,"shoes","Khan Shoes — Saddar"],["Women Sandals","Shoes",2199,"sandals","KPK Footwear — University Road"],
-["Matte Lipstick Set","Cosmetics",1299,"lipstick","Glow Cosmetics — Hayatabad"],["Hair Oil 200ml","Cosmetics",899,"hairoil","Glow Cosmetics — Hayatabad"],
-["Men Kurta Shalwar","Clothes",3999,"kurta","KPK Fashion — Qissa Khwani"],["Women Abaya","Clothes",5499,"abaya","KPK Fashion — Qissa Khwani"],
-["School Bag","Bags",1899,"schoolbag","Board Bazaar Bags"],["Ladies Handbag","Bags",3299,"handbag","Board Bazaar Bags"],
-["Smart Watch","Watches",4999,"watch","Tech Point — University Road"],["Wireless Earbuds","Electronics",2999,"earbuds","Tech Point — University Road"],
-["Chitrali Pakol Cap","Clothes",1499,"pakol","Khan Cap House — Saddar"],["Perfume 100ml","Cosmetics",2499,"perfume","Glow Cosmetics — Hayatabad"],
-["Football","Sports",1799,"football","KPK Sports — Board Bazaar"]
-].map((a,i)=>({id:"d"+i,name:a[0],category:a[1],price:a[2],photo:PH[a[3]]||"",emoji:"",shop:a[4],stock:20,city:"KPK",storeSize:["Glow Cosmetics — Hayatabad","KPK Fashion — Qissa Khwani","Tech Point — University Road"].includes(a[4])?"big":"small"}));
+const DEMO=[]; /* v58 demo removed */
 document.querySelectorAll("[data-photo]").forEach(im=>{im.src=PH[im.dataset.photo]||""});const _hi=document.getElementById("heroImg");if(_hi)_hi.src=PH.lipstick||"";
 
 /* v46/v8 restaurants: real ordering, sample restaurants clearly marked */
 const FP=window.KHAN_FOOD_PHOTOS||{};
 const FOOD_CATS=["Food • Burgers","Food • Pizza","Food • BBQ","Food • Fries & Sides","Food • Fried Chicken","Food • Shawarma","Food • Desi","Food • Drinks"];
 const isFood=p=>!!p&&(p.shopType==="restaurant"||String(p.category||"").startsWith("Food"));
-const FOOD_DEMO=[
-["Chicken Zinger Burger","Food • Burgers",450,"zinger","SAMPLE • Kohat Burger House","Main Bazaar","Crispy chicken fillet, lettuce and garlic mayo"],
-["Beef Smash Burger","Food • Burgers",650,"beefburger","SAMPLE • Kohat Burger House","Main Bazaar","Double beef, cheese, pickles and house sauce"],
-["Loaded Chicken Fries","Food • Fries & Sides",550,"loadedfries","SAMPLE • Kohat Burger House","Main Bazaar","Cheese sauce, chicken chunks and jalapeños"],
-["Crispy Fried Chicken","Food • Fried Chicken",899,"friedchicken","SAMPLE • Kohat Burger House","Main Bazaar","Golden crispy chicken pieces"],
-["Chicken Tikka Pizza","Food • Pizza",1299,"tikkapizza","SAMPLE • Pizza Point Kohat","KDA","Chicken tikka, capsicum, onion and mozzarella"],
-["Chicken Pepperoni Pizza","Food • Pizza",1399,"pepperonipizza","SAMPLE • Pizza Point Kohat","KDA","Chicken pepperoni and extra mozzarella"],
-["Chicken Shawarma","Food • Shawarma",350,"shawarma","SAMPLE • Pizza Point Kohat","KDA","Chicken, fries and garlic sauce in a warm wrap"],
-["BBQ Chicken Tikka","Food • BBQ",799,"bbqtikka","SAMPLE • BBQ Darbar Kohat","Kohat Cantt","Char-grilled chicken tikka skewers with raita"],
-["Seekh Kebab Platter","Food • BBQ",999,"seekhkebab","SAMPLE • BBQ Darbar Kohat","Kohat Cantt","Seekh kebabs, naan, salad and chutney"],
-["Chicken Biryani","Food • Desi",350,"biryani","SAMPLE • Student Biryani","Kohat Main Bazaar","Chicken biryani with raita and salad"],
-["Beef Biryani","Food • Desi",450,"biryani","SAMPLE • Student Biryani","Kohat Main Bazaar","Beef biryani with raita and salad"],
-["Sindhi Biryani","Food • Desi",400,"biryani","SAMPLE • Student Biryani","Kohat Main Bazaar","Spicy Sindhi biryani with aloo, raita and salad"],
-["Vegetable Biryani","Food • Desi",300,"biryani","SAMPLE • Student Biryani","Kohat Main Bazaar","Vegetable biryani with raita and salad"]
-].map((a,i)=>({id:"food-sample-"+i,name:a[0],category:a[1],price:a[2],photo:FP[a[3]]||"",photos:FP[a[3]]?[FP[a[3]]]:[],shop:a[4],area:a[5],desc:a[6],stock:99,city:"Kohat",storeSize:"small",shopType:"restaurant",sample:true,emoji:"🍔"}));
+const FOOD_DEMO=[]; /* v58 sample food removed */
 function restaurantGroups(){const m={};products.filter(p=>!p.hidden&&isFood(p)).forEach(p=>{(m[p.shop]=m[p.shop]||[]).push(p)});return Object.entries(m).map(([shop,items])=>({shop,items,sample:items.some(x=>x.sample),area:items[0].area||shopAreaOf(items[0])||"Kohat",photo:(items.find(x=>x.photo)||{}).photo||""})).sort((a,b)=>(a.sample-b.sample)||a.shop.localeCompare(b.shop))}
 /* v47 food-first: photos first, no restaurant names until searched */
 let _foodQ="",_foodCat="All";
